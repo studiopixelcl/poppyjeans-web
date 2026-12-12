@@ -1,0 +1,1265 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PoppyJeans | Gestión de Tallas & Variantes</title>
+    <link rel="icon" href="../favicon.png" type="image/png">
+
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400..900;1,400..900&family=Plus+Jakarta+Sans:ital,wght@0,200..800;1,200..800&family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet">
+    <script src="layout.js"></script>
+
+    <style>
+        :root {
+            --blanco-puro: #FFFFFF;
+            --fondo-claro: #fcf9f9;
+            --teal-studio: #8a4d4e;
+            --teal-hover: #733c3d;
+            --teal-claro: #ffdad9;
+            --dark-studio: #211a19;
+            --gris-claro: #eedfdd;
+            --gris-texto: #6c6261;
+            --danger-color: #ba1a1a;
+            --danger-light: #ffdad6;
+
+            --font-main: 'Plus Jakarta Sans', sans-serif;
+            --font-display: 'Playfair Display', serif;
+
+            --radius-sm: 8px;
+            --radius-md: 14px;
+            --radius-lg: 22px;
+            --radius-pill: 50px;
+
+            --shadow-subtle: 0 10px 30px rgba(33, 26, 25, 0.06);
+            --transition-smooth: all 0.25s ease;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: var(--font-main);
+            background-color: var(--fondo-claro);
+            color: var(--dark-studio);
+            min-height: 100vh;
+        }
+
+        #dashboardView { min-height: 100vh; }
+
+        .main-content {
+            margin-left: 250px;
+            padding: 2.2rem 3rem;
+            max-width: 1440px;
+            min-height: 100vh;
+        }
+
+        @media (max-width: 992px) {
+            .main-content { margin-left: 0; padding: 1.5rem; }
+        }
+
+        .topbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 2rem;
+            flex-wrap: wrap;
+            gap: 1.2rem;
+        }
+        .topbar-header h2 {
+            font-family: var(--font-display);
+            font-size: 1.9rem;
+            font-weight: 700;
+            color: var(--dark-studio);
+            display: flex;
+            align-items: center;
+            gap: 0.6rem;
+        }
+        body.dark-theme .topbar-header h2 { color: #ffffff; }
+        .topbar-header p {
+            color: var(--gris-texto);
+            font-size: 0.88rem;
+            margin-top: 0.3rem;
+        }
+        body.dark-theme .topbar-header p { color: #bfa3a1; }
+
+        .user-info {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            font-weight: 600;
+        }
+        .logout-btn {
+            background: var(--danger-light);
+            color: var(--danger-color);
+            border: none;
+            padding: 0.5rem 1rem;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 600;
+            font-family: inherit;
+        }
+
+        /* --- BANNER EXPLICATIVO --- */
+        .sync-banner {
+            background: linear-gradient(135deg, #fff5f5 0%, #fcf1f1 100%);
+            border: 1px solid #eccaca;
+            border-left: 4px solid var(--teal-studio);
+            border-radius: var(--radius-lg);
+            padding: 1.25rem 1.6rem;
+            margin-bottom: 1.8rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 1.2rem;
+            flex-wrap: wrap;
+        }
+        body.dark-theme .sync-banner {
+            background: #241b1b !important;
+            border-color: #4a3736 !important;
+            border-left-color: #ffb3b3 !important;
+        }
+        .sync-banner-content {
+            display: flex;
+            align-items: center;
+            gap: 1.1rem;
+            flex: 1;
+            min-width: 240px;
+        }
+        .sync-banner-icon {
+            width: 46px;
+            height: 46px;
+            border-radius: 50%;
+            background: var(--teal-claro);
+            color: var(--teal-studio);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.4rem;
+            flex-shrink: 0;
+        }
+        .sync-banner-text h4 {
+            font-family: var(--font-display);
+            font-size: 1.02rem;
+            font-weight: 700;
+            margin-bottom: 0.2rem;
+        }
+        .sync-banner-text p {
+            font-size: 0.83rem;
+            color: var(--gris-texto);
+            line-height: 1.45;
+        }
+        body.dark-theme .sync-banner-text p { color: #bfa3a1; }
+
+        /* --- BOTONES --- */
+        .btn-primary-pill {
+            background: var(--teal-studio);
+            color: #FFFFFF !important;
+            border: none;
+            padding: 0.75rem 1.4rem;
+            border-radius: var(--radius-pill);
+            font-size: 0.86rem;
+            font-weight: 700;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.45rem;
+            box-shadow: 0 4px 14px rgba(138, 77, 78, 0.25);
+            transition: var(--transition-smooth);
+            text-decoration: none;
+            font-family: inherit;
+        }
+        .btn-primary-pill:hover:not(:disabled) {
+            background: var(--teal-hover);
+            transform: translateY(-2px);
+        }
+        .btn-primary-pill:disabled { background: #aaa; cursor: not-allowed; }
+
+        .btn-secondary {
+            background: var(--blanco-puro);
+            color: var(--dark-studio);
+            border: 1px solid var(--gris-claro);
+            padding: 0.65rem 1.2rem;
+            border-radius: var(--radius-pill);
+            font-size: 0.84rem;
+            font-weight: 600;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.45rem;
+            transition: var(--transition-smooth);
+            text-decoration: none;
+            font-family: inherit;
+        }
+        .btn-secondary:hover {
+            border-color: var(--teal-studio);
+            color: var(--teal-studio);
+        }
+
+        /* --- KPIS --- */
+        .kpi-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+            gap: 1.2rem;
+            margin-bottom: 1.8rem;
+        }
+
+        /* --- CARD CONTENEDORA --- */
+        .card {
+            background: var(--blanco-puro);
+            border-radius: var(--radius-lg);
+            padding: 1.8rem 2rem;
+            box-shadow: var(--shadow-subtle);
+            border: 1px solid var(--gris-claro);
+            margin-bottom: 2rem;
+        }
+        .card-header-actions {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1.5rem;
+            gap: 1rem;
+            flex-wrap: wrap;
+        }
+        .search-box {
+            position: relative;
+            min-width: 280px;
+            flex: 1;
+            max-width: 420px;
+        }
+        .search-box input {
+            width: 100%;
+            padding: 0.68rem 1rem 0.68rem 2.45rem;
+            border-radius: var(--radius-pill);
+            border: 1px solid var(--gris-claro);
+            font-size: 0.85rem;
+            background: var(--fondo-claro);
+            outline: none;
+            transition: var(--transition-smooth);
+            font-family: inherit;
+        }
+        .search-box input:focus {
+            border-color: var(--teal-studio);
+            background: #FFF;
+            box-shadow: 0 0 0 3px var(--teal-claro);
+        }
+        .search-box .material-symbols-outlined {
+            position: absolute;
+            left: 0.9rem;
+            top: 50%;
+            transform: translateY(-50%);
+            font-size: 1.15rem;
+            color: var(--gris-texto);
+        }
+
+        /* --- TARJETAS DE GRUPOS DE TALLAS --- */
+        .size-categories-list {
+            display: flex;
+            flex-direction: column;
+            gap: 1.2rem;
+        }
+        .size-category-card {
+            background: var(--blanco-puro);
+            border: 1px solid var(--gris-claro);
+            border-radius: var(--radius-md);
+            padding: 1.45rem;
+            transition: var(--transition-smooth);
+        }
+        body.dark-theme .size-category-card {
+            background: #251d1d !important;
+            border-color: #3d2f2e !important;
+        }
+        .size-category-card:hover {
+            border-color: var(--teal-studio);
+            box-shadow: 0 8px 24px rgba(138, 77, 78, 0.08);
+        }
+        .size-category-card.is-talla-unica {
+            border-left: 4px solid var(--teal-studio);
+        }
+
+        .card-top-row {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 1.2rem;
+            margin-bottom: 1.1rem;
+            flex-wrap: wrap;
+        }
+        .card-meta-left {
+            display: flex;
+            align-items: flex-start;
+            gap: 1rem;
+            flex: 1;
+            min-width: 260px;
+        }
+        .order-controls {
+            display: flex;
+            flex-direction: column;
+            gap: 3px;
+            align-items: center;
+            width: 32px;
+        }
+        .btn-order {
+            background: var(--fondo-claro);
+            border: 1px solid var(--gris-claro);
+            color: var(--gris-texto);
+            cursor: pointer;
+            width: 26px;
+            height: 23px;
+            border-radius: 4px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: var(--transition-smooth);
+            font-size: 0.72rem;
+        }
+        body.dark-theme .btn-order {
+            background: #1e1818;
+            border-color: #4f3d3c;
+            color: #d6c3c1;
+        }
+        .btn-order:hover:not(:disabled) {
+            background: var(--teal-studio);
+            color: #FFF;
+            border-color: var(--teal-studio);
+        }
+        .btn-order:disabled { opacity: 0.28; cursor: not-allowed; }
+        .order-badge {
+            font-size: 0.72rem;
+            font-weight: 800;
+            color: var(--teal-studio);
+            background: var(--teal-claro);
+            padding: 2px 7px;
+            border-radius: var(--radius-pill);
+        }
+
+        .category-info h3 {
+            font-family: var(--font-display);
+            font-size: 1.15rem;
+            font-weight: 700;
+            margin: 0 0 0.3rem 0;
+            display: flex;
+            align-items: center;
+            gap: 0.55rem;
+            flex-wrap: wrap;
+        }
+        body.dark-theme .category-info h3 { color: #ffffff; }
+        .category-info p {
+            font-size: 0.84rem;
+            color: var(--gris-texto);
+            line-height: 1.4;
+        }
+        body.dark-theme .category-info p { color: #bfa3a1; }
+
+        .badge-talla-unica {
+            font-size: 0.73rem;
+            font-weight: 700;
+            background: var(--teal-claro);
+            color: var(--teal-studio);
+            padding: 3px 9px;
+            border-radius: var(--radius-pill);
+            font-family: var(--font-main);
+        }
+        .badge-multiple {
+            font-size: 0.73rem;
+            font-weight: 700;
+            background: rgba(138, 77, 78, 0.1);
+            color: var(--teal-studio);
+            padding: 3px 9px;
+            border-radius: var(--radius-pill);
+            font-family: var(--font-main);
+        }
+        body.dark-theme .badge-multiple {
+            background: rgba(255, 179, 179, 0.16);
+            color: #ffb3b3;
+        }
+        .badge-products {
+            font-size: 0.73rem;
+            font-weight: 600;
+            background: var(--fondo-claro);
+            color: var(--dark-studio);
+            border: 1px solid var(--gris-claro);
+            padding: 3px 9px;
+            border-radius: var(--radius-pill);
+            font-family: var(--font-main);
+        }
+        body.dark-theme .badge-products {
+            background: #1e1818;
+            border-color: #4f3d3c;
+            color: #eedfdd;
+        }
+
+        .card-actions { display: flex; align-items: center; gap: 0.5rem; }
+        .btn-action-icon {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: var(--fondo-claro);
+            border: 1px solid var(--gris-claro);
+            color: var(--gris-texto);
+            cursor: pointer;
+            transition: var(--transition-smooth);
+        }
+        body.dark-theme .btn-action-icon {
+            background: #1e1818;
+            border-color: #4f3d3c;
+            color: #eedfdd;
+        }
+        .btn-action-icon:hover {
+            border-color: var(--teal-studio);
+            color: var(--teal-studio);
+            transform: scale(1.06);
+        }
+        .btn-action-icon.btn-delete:hover {
+            border-color: var(--danger-color);
+            background: var(--danger-light);
+            color: var(--danger-color);
+        }
+
+        /* --- CHIPS DE TALLAS --- */
+        .sizes-container {
+            background: var(--fondo-claro);
+            border-radius: var(--radius-md);
+            padding: 1rem 1.25rem;
+            border: 1px solid var(--gris-claro);
+            display: flex;
+            flex-direction: column;
+            gap: 0.8rem;
+        }
+        body.dark-theme .sizes-container {
+            background: #1e1818;
+            border-color: #382c2b;
+        }
+        .sizes-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            font-size: 0.76rem;
+            font-weight: 700;
+            color: var(--gris-texto);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        body.dark-theme .sizes-header { color: #bfa3a1; }
+        .chips-wrapper {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+            align-items: center;
+        }
+        .size-chip {
+            background: var(--blanco-puro);
+            border: 1.5px solid var(--gris-claro);
+            border-radius: var(--radius-pill);
+            padding: 0.38rem 0.85rem;
+            font-size: 0.84rem;
+            font-weight: 700;
+            color: var(--dark-studio);
+            display: inline-flex;
+            align-items: center;
+            gap: 0.45rem;
+            transition: var(--transition-smooth);
+        }
+        body.dark-theme .size-chip {
+            background: #2b2020;
+            border-color: #4f3d3c;
+            color: #ffffff;
+        }
+        .size-chip:hover {
+            border-color: var(--teal-studio);
+            transform: translateY(-1px);
+        }
+        .size-chip .btn-remove-chip {
+            background: none;
+            border: none;
+            color: #998a89;
+            cursor: pointer;
+            font-size: 0.9rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 50%;
+            width: 18px;
+            height: 18px;
+        }
+        .size-chip .btn-remove-chip:hover {
+            background: var(--danger-light);
+            color: var(--danger-color);
+        }
+
+        .add-size-inline {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.35rem;
+        }
+        .add-size-inline input {
+            padding: 0.38rem 0.8rem;
+            border-radius: var(--radius-pill);
+            border: 1.5px dashed #bfa3a1;
+            font-size: 0.82rem;
+            font-family: inherit;
+            background: var(--blanco-puro);
+            outline: none;
+            width: 120px;
+            transition: var(--transition-smooth);
+        }
+        .add-size-inline input:focus {
+            border-color: var(--teal-studio);
+            border-style: solid;
+            width: 150px;
+        }
+        .add-size-inline button {
+            background: var(--teal-studio);
+            color: #FFF;
+            border: none;
+            border-radius: 50%;
+            width: 28px;
+            height: 28px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            font-size: 1rem;
+            font-weight: 700;
+        }
+
+        /* --- MODAL --- */
+        .modal-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(25, 18, 18, 0.65);
+            backdrop-filter: blur(4px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+            opacity: 0;
+            pointer-events: none;
+            transition: var(--transition-smooth);
+            padding: 1.25rem;
+        }
+        .modal-overlay.active { opacity: 1; pointer-events: auto; }
+        .modal-card {
+            background: var(--blanco-puro);
+            border-radius: var(--radius-lg);
+            width: 100%;
+            max-width: 640px;
+            max-height: 92vh;
+            overflow-y: auto;
+            box-shadow: 0 22px 50px rgba(0, 0, 0, 0.28);
+            border: 1px solid var(--gris-claro);
+            transform: translateY(18px);
+            transition: var(--transition-smooth);
+        }
+        body.dark-theme .modal-card {
+            background: #1e1818 !important;
+            border-color: #3d2f2e !important;
+        }
+        .modal-overlay.active .modal-card { transform: translateY(0); }
+        .modal-header {
+            padding: 1.35rem 1.8rem;
+            border-bottom: 1px solid var(--gris-claro);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        body.dark-theme .modal-header { border-bottom-color: #382c2b; }
+        .modal-header h3 {
+            font-family: var(--font-display);
+            font-size: 1.35rem;
+            font-weight: 700;
+        }
+        .modal-close {
+            background: none;
+            border: none;
+            font-size: 1.35rem;
+            color: var(--gris-texto);
+            cursor: pointer;
+        }
+        .modal-body {
+            padding: 1.6rem 1.8rem;
+            display: flex;
+            flex-direction: column;
+            gap: 1.25rem;
+        }
+        .form-group { display: flex; flex-direction: column; gap: 0.4rem; }
+        .form-group label { font-size: 0.84rem; font-weight: 700; }
+        .form-group input[type="text"],
+        .form-group textarea {
+            padding: 0.75rem 1rem;
+            border: 1.5px solid var(--gris-claro);
+            border-radius: var(--radius-sm);
+            font-family: inherit;
+            font-size: 0.9rem;
+            background: var(--fondo-claro);
+            outline: none;
+        }
+        .form-group input[type="text"]:focus,
+        .form-group textarea:focus {
+            border-color: var(--teal-studio);
+            background: #FFF;
+            box-shadow: 0 0 0 3px var(--teal-claro);
+        }
+
+        .toggle-card {
+            background: linear-gradient(135deg, #fff5f5 0%, #fcf3f3 100%);
+            border: 2px dashed #ddb0b0;
+            border-radius: var(--radius-md);
+            padding: 1.05rem 1.25rem;
+            display: flex;
+            align-items: flex-start;
+            gap: 0.95rem;
+            cursor: pointer;
+        }
+        body.dark-theme .toggle-card {
+            background: #281e1e;
+            border-color: #5c4242;
+        }
+        .toggle-card input[type="checkbox"] {
+            width: 20px;
+            height: 20px;
+            accent-color: var(--teal-studio);
+            margin-top: 2px;
+            cursor: pointer;
+        }
+        .toggle-text h4 {
+            font-size: 0.93rem;
+            font-weight: 700;
+            color: var(--teal-studio);
+            margin-bottom: 0.2rem;
+        }
+        body.dark-theme .toggle-text h4 { color: #ffb3b3; }
+        .toggle-text p {
+            font-size: 0.79rem;
+            color: var(--gris-texto);
+            line-height: 1.4;
+        }
+        body.dark-theme .toggle-text p { color: #bfa3a1; }
+
+        .presets-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.4rem;
+        }
+        .btn-preset {
+            background: var(--fondo-claro);
+            border: 1px solid var(--gris-claro);
+            color: var(--dark-studio);
+            border-radius: var(--radius-pill);
+            padding: 5px 11px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: var(--transition-smooth);
+            font-family: inherit;
+        }
+        body.dark-theme .btn-preset {
+            background: #2b2020;
+            border-color: #4f3d3c;
+            color: #eedfdd;
+        }
+        .btn-preset:hover {
+            border-color: var(--teal-studio);
+            background: var(--teal-claro);
+            color: var(--teal-studio);
+        }
+
+        .modal-footer {
+            padding: 1.15rem 1.8rem;
+            border-top: 1px solid var(--gris-claro);
+            display: flex;
+            justify-content: flex-end;
+            gap: 0.8rem;
+            background: var(--fondo-claro);
+        }
+        body.dark-theme .modal-footer {
+            background: #241b1b;
+            border-top-color: #382c2b;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="dashboardView">
+        <aside class="sidebar"></aside>
+
+        <main class="main-content">
+            <header class="topbar">
+                <div class="topbar-header">
+                    <h2>📏 Grupos de Tallas & Variantes</h2>
+                    <p>Administra las curvas de tallas para Jeans, Calzas, Tops, Conjuntos, MEN y productos de Talla Única.</p>
+                </div>
+                <div style="display: flex; gap: 1rem; align-items: center; flex-wrap: wrap;">
+                    <button type="button" class="btn-primary-pill" onclick="openCreateModal()">
+                        <span class="material-symbols-outlined" style="font-size: 1.15rem;">add_circle</span>
+                        <span>Nuevo Grupo de Tallas</span>
+                    </button>
+                    <div class="user-info">
+                        <span id="adminName">Cargando...</span>
+                        <button class="logout-btn" onclick="logout()">Salir</button>
+                    </div>
+                </div>
+            </header>
+
+            <!-- Banner Informativo -->
+            <section class="sync-banner">
+                <div class="sync-banner-content">
+                    <div class="sync-banner-icon">⚡</div>
+                    <div class="sync-banner-text">
+                        <h4>Sincronización con Variantes de Producto y Filtros del Shop</h4>
+                        <p>Los grupos y tallas que agregues o edites aquí aparecen automáticamente al crear o editar variantes en <strong>Productos</strong> y en el filtro lateral del <strong>Shop</strong>. Si marcas un grupo como <strong>Talla Única</strong>, la clienta podrá agregar al carrito sin selección forzada de talla.</p>
+                    </div>
+                </div>
+                <a href="inventario.html" class="btn-secondary">
+                    <span class="material-symbols-outlined" style="font-size: 1.05rem;">inventory_2</span>
+                    <span>Ir al Inventario</span>
+                </a>
+            </section>
+
+            <!-- KPIs -->
+            <div class="kpi-grid">
+                <div class="kpi-card">
+                    <div class="kpi-icon" style="background: var(--teal-claro); color: var(--teal-studio);">📏</div>
+                    <div class="kpi-data">
+                        <h4>Grupos de Tallas</h4>
+                        <p id="kpiTotalCategories">0</p>
+                    </div>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-icon" style="background: rgba(16, 185, 129, 0.14); color: #059669;">⚡</div>
+                    <div class="kpi-data">
+                        <h4>Talla Única (1 Clic)</h4>
+                        <p id="kpiTallaUnica">0</p>
+                    </div>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-icon" style="background: rgba(138, 77, 78, 0.14); color: var(--teal-studio);">🏷️</div>
+                    <div class="kpi-data">
+                        <h4>Total Tallas Definidas</h4>
+                        <p id="kpiTotalSizes">0</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Listado Principal -->
+            <section class="card">
+                <div class="card-header-actions">
+                    <div class="search-box">
+                        <span class="material-symbols-outlined">search</span>
+                        <input type="text" id="searchInput" placeholder="Buscar grupo o talla (ej: 38, S/M, Jeans)..." oninput="handleSearch(this.value)">
+                    </div>
+                    <div style="font-size: 0.85rem; color: var(--gris-texto); font-weight: 600;">
+                        <span id="filteredCount">0</span> grupos de tallas activos
+                    </div>
+                </div>
+
+                <div id="sizeCategoriesList" class="size-categories-list">
+                    <div style="text-align: center; padding: 3rem; color: var(--gris-texto);">
+                        <p>⏳ Cargando grupos de tallas...</p>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- MODAL CREAR / EDITAR GRUPO DE TALLAS -->
+    <div id="categoryModal" class="modal-overlay" onclick="if(event.target===this)closeCategoryModal()">
+        <div class="modal-card">
+            <div class="modal-header">
+                <h3 id="modalTitle">📏 Nuevo Grupo de Tallas</h3>
+                <button type="button" class="modal-close" onclick="closeCategoryModal()">✕</button>
+            </div>
+            <form id="categoryForm" onsubmit="handleSaveCategory(event)">
+                <div class="modal-body">
+                    <input type="hidden" id="formCategoryId" value="">
+
+                    <div class="form-group">
+                        <label for="formCategoryNombre">Nombre del Grupo de Tallas *</label>
+                        <input type="text" id="formCategoryNombre" placeholder="Ej: Jeans Mujer (34 al 50), Poleras & Bodys, MEN..." required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="formCategoryDescripcion">Descripción de Uso</label>
+                        <input type="text" id="formCategoryDescripcion" placeholder="Ej: Curva numérica chilena para jeans elasticados y rígidos...">
+                    </div>
+
+                    <label class="toggle-card">
+                        <input type="checkbox" id="formCategoryEsTallaUnica" onchange="toggleEsTallaUnicaState(this.checked)">
+                        <div class="toggle-text">
+                            <h4>⚡ Es Talla Única (Compra Directa)</h4>
+                            <p>Activa esta opción para prendas de calce universal o accesorios que no requieren elegir talla antes de agregar al carrito.</p>
+                        </div>
+                    </label>
+
+                    <div id="tallaUnicaNotice" style="display: none; background: var(--teal-claro); border-radius: var(--radius-md); padding: 0.95rem 1.15rem; align-items: center; gap: 0.8rem; color: var(--teal-studio); font-size: 0.84rem;">
+                        <span style="font-size: 1.4rem;">✅</span>
+                        <div><strong>Modo Talla Única Activo:</strong> El producto se gestionará por stock unitario con talla automática <code>Única</code>.</div>
+                    </div>
+
+                    <div class="form-group" id="sizesSectionGroup">
+                        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.4rem;">
+                            <label>Tallas Incluidas en este Grupo *</label>
+                            <span style="font-size: 0.74rem; color: var(--gris-texto);">Presiona Enter o separa con comas</span>
+                        </div>
+
+                        <div style="margin-bottom: 0.35rem;">
+                            <span style="font-size: 0.72rem; font-weight: 700; color: var(--teal-studio); display: block; margin-bottom: 0.35rem;">
+                                💡 Cargar Curva Rápida Poppy Jeans:
+                            </span>
+                            <div class="presets-row">
+                                <button type="button" class="btn-preset" onclick="loadPreset('pantalon')">👖 Jeans Numérico (34-50)</button>
+                                <button type="button" class="btn-preset" onclick="loadPreset('letras')">👚 Letras & Combinadas (S-XL / S/M)</button>
+                                <button type="button" class="btn-preset" onclick="loadPreset('letrasFull')">✨ Letras Completas (XS-XXL)</button>
+                                <button type="button" class="btn-preset" onclick="loadPreset('men')">👔 Pantalón MEN (38-50)</button>
+                                <button type="button" class="btn-preset" onclick="loadPreset('sosten')">👙 Copa Sostén / Corset</button>
+                                <button type="button" class="btn-preset" onclick="loadPreset('calzado')">👟 Calzado (35-40)</button>
+                            </div>
+                        </div>
+
+                        <div class="sizes-container" style="padding: 0.9rem;">
+                            <div id="modalChipsWrapper" class="chips-wrapper" style="min-height: 36px;"></div>
+                            <div style="display: flex; gap: 0.5rem; margin-top: 0.4rem;">
+                                <input type="text" id="modalNewSizeInput" placeholder="Escribe talla (ej: 36, XS, S/M, 34B...) y presiona Enter"
+                                       style="flex: 1; padding: 0.55rem 0.95rem; border-radius: var(--radius-pill); border: 1.5px solid var(--gris-claro); font-size: 0.85rem;"
+                                       onkeydown="handleModalSizeKeydown(event)">
+                                <button type="button" class="btn-secondary" onclick="addModalSizeFromInput()" style="padding: 0.45rem 1rem;">
+                                    + Añadir
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="modal-footer">
+                    <button type="button" class="btn-secondary" onclick="closeCategoryModal()">Cancelar</button>
+                    <button type="submit" class="btn-primary-pill" id="btnSubmitCategory">
+                        Guardar Grupo de Tallas
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        let SIZE_CATEGORIES = [];
+        let modalSizesList = [];
+
+        const PRESETS = {
+            pantalon: ["34", "36", "38", "40", "42", "44", "46", "48", "50"],
+            letras: ["S", "M", "L", "XL", "S/M", "M/L", "L/XL"],
+            letrasFull: ["XS", "S", "M", "L", "XL", "XXL"],
+            men: ["38", "40", "42", "44", "46", "48", "50"],
+            sosten: ["32B", "34B", "36B", "38B", "40B", "32C", "34C", "36C", "38C", "40C", "32D", "34D", "36D", "38D", "40D"],
+            calzado: ["35", "36", "37", "38", "39", "40"],
+            unica: ["Única"]
+        };
+
+        function escapeHtml(text) {
+            if (text === null || text === undefined) return '';
+            return String(text)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#039;');
+        }
+
+        window.addEventListener('DOMContentLoaded', () => {
+            if (!localStorage.getItem('admin_token')) {
+                window.location.href = 'index.html';
+                return;
+            }
+            loadSizeCategories();
+        });
+
+        async function loadSizeCategories() {
+            try {
+                const response = await adminFetch('/api/admin/size-categories');
+                if (!response) return;
+                const res = await response.json();
+                if (res && res.success) {
+                    SIZE_CATEGORIES = res.data || [];
+                    renderSizeCategories(SIZE_CATEGORIES);
+                    updateKPIs(SIZE_CATEGORIES);
+                } else {
+                    showToast(res?.error || 'Error al cargar grupos de tallas', 'error');
+                }
+            } catch (err) {
+                console.error(err);
+                showToast('Error de conexión con el servidor', 'error');
+            }
+        }
+
+        function updateKPIs(categories) {
+            document.getElementById('kpiTotalCategories').textContent = categories.length;
+            const singleCount = categories.filter(c => c.es_talla_unica == 1).length;
+            document.getElementById('kpiTallaUnica').textContent = singleCount;
+
+            let totalSizes = 0;
+            categories.forEach(c => {
+                if (Array.isArray(c.tallas)) totalSizes += c.tallas.length;
+            });
+            document.getElementById('kpiTotalSizes').textContent = totalSizes;
+            document.getElementById('filteredCount').textContent = categories.length;
+        }
+
+        function renderSizeCategories(list) {
+            const container = document.getElementById('sizeCategoriesList');
+            if (!list || list.length === 0) {
+                container.innerHTML = `
+                    <div style="text-align: center; padding: 3rem; background: var(--fondo-claro); border-radius: var(--radius-md); border: 2px dashed var(--gris-claro);">
+                        <div style="font-size: 2.8rem; margin-bottom: 0.6rem;">📏</div>
+                        <h4 style="font-family: var(--font-display); font-size: 1.2rem; margin-bottom: 0.35rem;">No hay grupos de tallas</h4>
+                        <p style="font-size: 0.85rem; color: var(--gris-texto); margin-bottom: 1.2rem;">Crea un grupo de tallas para tus prendas.</p>
+                        <button type="button" class="btn-primary-pill" onclick="openCreateModal()">+ Crear Grupo de Tallas</button>
+                    </div>`;
+                return;
+            }
+
+            container.innerHTML = list.map((cat, idx) => {
+                const tallas = Array.isArray(cat.tallas) ? cat.tallas : [];
+                const isSingle = cat.es_talla_unica == 1;
+
+                const chipsHtml = tallas.map((size, sIdx) => `
+                    <span class="size-chip" title="Talla: ${escapeHtml(size)}">
+                        <span>${escapeHtml(size)}</span>
+                        <button type="button" class="btn-remove-chip" onclick="removeSingleSize(${cat.id}, ${sIdx})" title="Quitar talla">✕</button>
+                    </span>
+                `).join('');
+
+                return `
+                <div class="size-category-card ${isSingle ? 'is-talla-unica' : ''}" id="catCard_${cat.id}">
+                    <div class="card-top-row">
+                        <div class="card-meta-left">
+                            <div class="order-controls">
+                                <button type="button" class="btn-order" onclick="moveCategory(${cat.id}, 'up')" ${idx === 0 ? 'disabled' : ''} title="Subir orden">▲</button>
+                                <span class="order-badge">#${idx + 1}</span>
+                                <button type="button" class="btn-order" onclick="moveCategory(${cat.id}, 'down')" ${idx === list.length - 1 ? 'disabled' : ''} title="Bajar orden">▼</button>
+                            </div>
+                            <div class="category-info">
+                                <h3>
+                                    <span>${escapeHtml(cat.nombre)}</span>
+                                    ${isSingle
+                                        ? '<span class="badge-talla-unica">⚡ Talla Única · Compra Directa</span>'
+                                        : '<span class="badge-multiple">📏 Curva de Tallas</span>'}
+                                    <span class="badge-products">🛍️ ${cat.productos_count || 0} productos</span>
+                                </h3>
+                                <p>${escapeHtml(cat.descripcion || 'Sin descripción adicional.')}</p>
+                            </div>
+                        </div>
+
+                        <div class="card-actions">
+                            <button type="button" class="btn-action-icon" onclick="openEditModal(${cat.id})" title="Editar grupo de tallas">
+                                <span class="material-symbols-outlined" style="font-size: 1.12rem;">edit</span>
+                            </button>
+                            <button type="button" class="btn-action-icon btn-delete" onclick="deleteCategory(${cat.id})" title="Eliminar grupo de tallas">
+                                <span class="material-symbols-outlined" style="font-size: 1.12rem;">delete</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="sizes-container">
+                        <div class="sizes-header">
+                            <span>Tallas en este grupo (${tallas.length}):</span>
+                            ${isSingle ? '<span style="color: var(--teal-studio); font-weight: 700;">Selección automática sin bloqueo</span>' : ''}
+                        </div>
+                        <div class="chips-wrapper">
+                            ${chipsHtml}
+                            <div class="add-size-inline">
+                                <input type="text" id="quickAddInput_${cat.id}" placeholder="+ Talla rápida" onkeydown="handleQuickAddKeydown(event, ${cat.id})">
+                                <button type="button" onclick="submitQuickAddSize(${cat.id})" title="Añadir talla">+</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>`;
+            }).join('');
+        }
+
+        function handleSearch(query) {
+            const clean = (query || '').toLowerCase().trim();
+            if (!clean) {
+                renderSizeCategories(SIZE_CATEGORIES);
+                document.getElementById('filteredCount').textContent = SIZE_CATEGORIES.length;
+                return;
+            }
+            const filtered = SIZE_CATEGORIES.filter(cat => {
+                const matchNombre = (cat.nombre || '').toLowerCase().includes(clean);
+                const matchDesc = (cat.descripcion || '').toLowerCase().includes(clean);
+                const matchTallas = Array.isArray(cat.tallas) && cat.tallas.some(t => t.toLowerCase().includes(clean));
+                return matchNombre || matchDesc || matchTallas;
+            });
+            renderSizeCategories(filtered);
+            document.getElementById('filteredCount').textContent = filtered.length;
+        }
+
+        function handleQuickAddKeydown(e, catId) {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                submitQuickAddSize(catId);
+            }
+        }
+
+        async function submitQuickAddSize(catId) {
+            const inp = document.getElementById(`quickAddInput_${catId}`);
+            if (!inp) return;
+            const rawVal = inp.value.trim();
+            if (!rawVal) return;
+
+            const cat = SIZE_CATEGORIES.find(c => c.id === catId);
+            if (!cat) return;
+
+            const tallas = Array.isArray(cat.tallas) ? [...cat.tallas] : [];
+            const parts = rawVal.split(',').map(s => s.trim()).filter(Boolean);
+            let added = 0;
+            for (const val of parts) {
+                if (!tallas.some(t => t.toLowerCase() === val.toLowerCase())) {
+                    tallas.push(val);
+                    added++;
+                }
+            }
+            if (added === 0) {
+                showToast(`La talla "${rawVal}" ya existe en este grupo`, 'error');
+                inp.value = '';
+                return;
+            }
+
+            await updateCategorySizesOnServer(catId, tallas);
+            inp.value = '';
+        }
+
+        async function removeSingleSize(catId, sizeIndex) {
+            const cat = SIZE_CATEGORIES.find(c => c.id === catId);
+            if (!cat || !Array.isArray(cat.tallas)) return;
+
+            const sizeToRemove = cat.tallas[sizeIndex];
+            const tallas = cat.tallas.filter((_, idx) => idx !== sizeIndex);
+            if (tallas.length === 0 && !cat.es_talla_unica) {
+                if (!confirm(`¿Deseas quitar la última talla "${sizeToRemove}"?`)) return;
+            }
+            await updateCategorySizesOnServer(catId, tallas);
+        }
+
+        async function updateCategorySizesOnServer(catId, newTallas) {
+            try {
+                const response = await adminFetch(`/api/admin/size-categories/${catId}`, {
+                    method: 'PUT',
+                    body: JSON.stringify({ tallas: newTallas })
+                });
+                if (!response) return;
+                const res = await response.json();
+                if (res && res.success) {
+                    showToast('Tallas actualizadas correctamente', 'success');
+                    await loadSizeCategories();
+                } else {
+                    showToast(res?.error || 'Error al actualizar tallas', 'error');
+                }
+            } catch (err) {
+                showToast('Error de red al actualizar tallas', 'error');
+            }
+        }
+
+        function openCreateModal() {
+            document.getElementById('formCategoryId').value = '';
+            document.getElementById('modalTitle').textContent = '➕ Nuevo Grupo de Tallas';
+            document.getElementById('formCategoryNombre').value = '';
+            document.getElementById('formCategoryDescripcion').value = '';
+            document.getElementById('formCategoryEsTallaUnica').checked = false;
+            modalSizesList = ["S", "M", "L", "XL"];
+            toggleEsTallaUnicaState(false);
+            renderModalChips();
+            document.getElementById('categoryModal').classList.add('active');
+            setTimeout(() => document.getElementById('formCategoryNombre').focus(), 100);
+        }
+
+        function openEditModal(catId) {
+            const cat = SIZE_CATEGORIES.find(c => c.id === catId);
+            if (!cat) return;
+
+            document.getElementById('formCategoryId').value = cat.id;
+            document.getElementById('modalTitle').textContent = '✏️ Editar Grupo de Tallas';
+            document.getElementById('formCategoryNombre').value = cat.nombre || '';
+            document.getElementById('formCategoryDescripcion').value = cat.descripcion || '';
+            const isSingle = cat.es_talla_unica == 1;
+            document.getElementById('formCategoryEsTallaUnica').checked = isSingle;
+            modalSizesList = Array.isArray(cat.tallas) ? [...cat.tallas] : [];
+            toggleEsTallaUnicaState(isSingle);
+            renderModalChips();
+            document.getElementById('categoryModal').classList.add('active');
+        }
+
+        function closeCategoryModal() {
+            document.getElementById('categoryModal').classList.remove('active');
+        }
+
+        function toggleEsTallaUnicaState(isChecked) {
+            const sizesSection = document.getElementById('sizesSectionGroup');
+            const notice = document.getElementById('tallaUnicaNotice');
+            if (isChecked) {
+                sizesSection.style.display = 'none';
+                notice.style.display = 'flex';
+                modalSizesList = ['Única'];
+            } else {
+                sizesSection.style.display = 'flex';
+                notice.style.display = 'none';
+                if (modalSizesList.length === 0 || (modalSizesList.length === 1 && modalSizesList[0] === 'Única')) {
+                    modalSizesList = ['S', 'M', 'L', 'XL'];
+                    renderModalChips();
+                }
+            }
+        }
+
+        function renderModalChips() {
+            const wrapper = document.getElementById('modalChipsWrapper');
+            if (modalSizesList.length === 0) {
+                wrapper.innerHTML = `<span style="font-size: 0.8rem; color: #888; font-style: italic;">No hay tallas agregadas. Escribe abajo o elige una curva rápida.</span>`;
+                return;
+            }
+            wrapper.innerHTML = modalSizesList.map((size, idx) => `
+                <span class="size-chip">
+                    <span>${escapeHtml(size)}</span>
+                    <button type="button" class="btn-remove-chip" onclick="removeModalChipIndex(${idx})">✕</button>
+                </span>
+            `).join('');
+        }
+
+        function removeModalChipIndex(idx) {
+            modalSizesList.splice(idx, 1);
+            renderModalChips();
+        }
+
+        function handleModalSizeKeydown(e) {
+            if (e.key === 'Enter' || e.key === ',') {
+                e.preventDefault();
+                addModalSizeFromInput();
+            }
+        }
+
+        function addModalSizeFromInput() {
+            const inp = document.getElementById('modalNewSizeInput');
+            const val = (inp.value || '').trim();
+            if (!val) return;
+            const parts = val.split(',').map(s => s.trim()).filter(Boolean);
+            parts.forEach(p => {
+                if (!modalSizesList.some(existing => existing.toLowerCase() === p.toLowerCase())) {
+                    modalSizesList.push(p);
+                }
+            });
+            inp.value = '';
+            renderModalChips();
+        }
+
+        function loadPreset(key) {
+            const preset = PRESETS[key];
+            if (!preset) return;
+            modalSizesList = [...preset];
+            renderModalChips();
+            showToast('Curva rápida cargada en el formulario');
+        }
+
+        async function handleSaveCategory(e) {
+            e.preventDefault();
+            const btnSubmit = document.getElementById('btnSubmitCategory');
+            btnSubmit.disabled = true;
+
+            try {
+                const id = document.getElementById('formCategoryId').value;
+                const nombre = document.getElementById('formCategoryNombre').value.trim();
+                const descripcion = document.getElementById('formCategoryDescripcion').value.trim();
+                const es_talla_unica = document.getElementById('formCategoryEsTallaUnica').checked ? 1 : 0;
+
+                if (!nombre) {
+                    showToast('El nombre del grupo es obligatorio', 'error');
+                    btnSubmit.disabled = false;
+                    return;
+                }
+
+                // Si dejó texto escrito sin presionar Enter, incluirlo también
+                const pendingInput = (document.getElementById('modalNewSizeInput').value || '').trim();
+                if (pendingInput && !es_talla_unica) {
+                    pendingInput.split(',').map(s => s.trim()).filter(Boolean).forEach(p => {
+                        if (!modalSizesList.some(ex => ex.toLowerCase() === p.toLowerCase())) modalSizesList.push(p);
+                    });
+                    document.getElementById('modalNewSizeInput').value = '';
+                }
+
+                if (modalSizesList.length === 0) {
+                    modalSizesList = es_talla_unica ? ['Única'] : ['S', 'M', 'L'];
+                }
+
+                const payload = {
+                    nombre,
+                    descripcion,
+                    es_talla_unica,
+                    tallas: modalSizesList
+                };
+
+                const url = id ? `/api/admin/size-categories/${id}` : '/api/admin/size-categories';
+                const method = id ? 'PUT' : 'POST';
+
+                const response = await adminFetch(url, {
+                    method,
+                    body: JSON.stringify(payload)
+                });
+                if (!response) return;
+                const res = await response.json();
+
+                if (res && res.success) {
+                    showToast(id ? 'Grupo de tallas actualizado' : 'Grupo de tallas creado', 'success');
+                    closeCategoryModal();
+                    await loadSizeCategories();
+                } else {
+                    showToast(res?.error || 'Error al guardar grupo de tallas', 'error');
+                }
+            } catch (err) {
+                showToast('Error de conexión al guardar', 'error');
+            } finally {
+                btnSubmit.disabled = false;
+            }
+        }
+
+        async function moveCategory(catId, direction) {
+            const idx = SIZE_CATEGORIES.findIndex(c => c.id === catId);
+            if (idx === -1) return;
+            const targetIdx = direction === 'up' ? idx - 1 : idx + 1;
+            if (targetIdx < 0 || targetIdx >= SIZE_CATEGORIES.length) return;
+
+            const temp = SIZE_CATEGORIES[idx];
+            SIZE_CATEGORIES[idx] = SIZE_CATEGORIES[targetIdx];
+            SIZE_CATEGORIES[targetIdx] = temp;
+            renderSizeCategories(SIZE_CATEGORIES);
+
+            try {
+                const response = await adminFetch('/api/admin/size-categories/reorder', {
+                    method: 'POST',
+                    body: JSON.stringify({ ordered_ids: SIZE_CATEGORIES.map(c => c.id) })
+                });
+                if (response && response.ok) showToast('Orden de grupos de tallas actualizado');
+            } catch (err) {
+                console.error(err);
+            }
+        }
+
+        async function deleteCategory(catId) {
+            const cat = SIZE_CATEGORIES.find(c => c.id === catId);
+            if (!cat) return;
+            if (!confirm(`¿Estás seguro de eliminar el grupo de tallas "${cat.nombre}"?\nLos productos existentes conservarán sus tallas y stock intactos.`)) {
+                return;
+            }
+            try {
+                const response = await adminFetch(`/api/admin/size-categories/${catId}`, { method: 'DELETE' });
+                if (!response) return;
+                const res = await response.json();
+                if (res && res.success) {
+                    showToast('Grupo de tallas eliminado', 'success');
+                    await loadSizeCategories();
+                } else {
+                    showToast(res?.error || 'Error al eliminar', 'error');
+                }
+            } catch (err) {
+                showToast('Error de red al eliminar', 'error');
+            }
+        }
+    </script>
+</body>
+</html>

@@ -1,7 +1,7 @@
 // Poppy Jeans - Administración Centralizada (Sidebar, Modo Oscuro y Sesión)
 // Este script se carga en todas las páginas de la administración para unificar el comportamiento.
 
-const API_BASE_URL = (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')
+var API_BASE_URL = (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')
     ? 'http://localhost:8788'
     : 'https://api.poppyjeans.cl';
 
@@ -268,9 +268,15 @@ async function adminFetch(endpoint, options = {}) {
                 <img src="../poppyjeanslogo.png" alt="Poppy Jeans Emblem" style="width: 32px; height: 32px; border-radius: 50%; object-fit: cover; border: 1px solid rgba(138,77,78,0.5);">
                 <img src="../media/poppyjeans_logo_script.png" alt="Poppy Jeans" style="height: 22px; object-fit: contain;">
             </div>
-            <ul class="nav-menu" style="list-style: none; display: flex; flex-direction: column; gap: 0.4rem; height: calc(100% - 120px);">
+            <ul class="nav-menu" style="list-style: none; display: flex; flex-direction: column; gap: 0.35rem; height: calc(100% - 120px); overflow-y: auto;">
                 <li class="nav-item">
                     <a href="inventario.html" class="nav-link ${currentFile === 'inventario.html' || currentFile === 'producto.html' ? 'active' : ''}">📦 Inventario</a>
+                </li>
+                <li class="nav-item">
+                    <a href="categorias.html" class="nav-link ${currentFile === 'categorias.html' ? 'active' : ''}">🗂️ Categorías</a>
+                </li>
+                <li class="nav-item">
+                    <a href="tallas.html" class="nav-link ${currentFile === 'tallas.html' ? 'active' : ''}">📏 Tallas</a>
                 </li>
                 <li class="nav-item">
                     <a href="pedidos.html" class="nav-link ${currentFile === 'pedidos.html' || currentFile === 'pedido.html' ? 'active' : ''}">🛒 Pedidos</a>

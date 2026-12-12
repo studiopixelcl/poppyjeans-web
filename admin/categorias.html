@@ -1,0 +1,1670 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PoppyJeans | Gestión de Categorías</title>
+    <link rel="icon" href="../favicon.png" type="image/png">
+
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400..900;1,400..900&family=Plus+Jakarta+Sans:ital,wght@0,200..800;1,200..800&family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet">
+    <script src="layout.js"></script>
+
+    <style>
+        :root {
+            --blanco-puro: #FFFFFF;
+            --fondo-claro: #fcf9f9;
+            --teal-studio: #8a4d4e;
+            --teal-hover: #733c3d;
+            --teal-claro: #ffdad9;
+            --dark-studio: #211a19;
+            --gris-claro: #eedfdd;
+            --gris-texto: #6c6261;
+            --danger-color: #ba1a1a;
+            --danger-light: #ffdad6;
+
+            --font-main: 'Plus Jakarta Sans', sans-serif;
+            --font-display: 'Playfair Display', serif;
+
+            --radius-sm: 8px;
+            --radius-md: 14px;
+            --radius-lg: 22px;
+            --radius-pill: 50px;
+
+            --shadow-subtle: 0 10px 30px rgba(33, 26, 25, 0.06);
+            --transition-smooth: all 0.25s ease;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: var(--font-main);
+            background-color: var(--fondo-claro);
+            color: var(--dark-studio);
+            min-height: 100vh;
+        }
+
+        #dashboardView { min-height: 100vh; }
+
+        .main-content {
+            margin-left: 250px;
+            padding: 2.2rem 3rem;
+            max-width: 1440px;
+            min-height: 100vh;
+        }
+
+        @media (max-width: 992px) {
+            .main-content { margin-left: 0; padding: 1.5rem; }
+        }
+
+        .topbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 2rem;
+            flex-wrap: wrap;
+            gap: 1rem;
+        }
+        .topbar-header h2 {
+            font-family: var(--font-display);
+            font-size: 1.9rem;
+            font-weight: 700;
+            color: var(--dark-studio);
+            display: flex;
+            align-items: center;
+            gap: 0.6rem;
+        }
+        body.dark-theme .topbar-header h2 { color: #ffffff; }
+        .topbar-header p {
+            color: var(--gris-texto);
+            font-size: 0.88rem;
+            margin-top: 0.3rem;
+        }
+        body.dark-theme .topbar-header p { color: #bfa3a1; }
+
+        .user-info {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            font-weight: 600;
+        }
+        .logout-btn {
+            background: var(--danger-light);
+            color: var(--danger-color);
+            border: none;
+            padding: 0.5rem 1rem;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 600;
+            font-family: inherit;
+        }
+
+        /* --- SYNC BANNER --- */
+        .sync-banner {
+            background: linear-gradient(135deg, #fff5f5 0%, #fcf1f1 100%);
+            border: 1px solid #eccaca;
+            border-left: 4px solid var(--teal-studio);
+            border-radius: var(--radius-lg);
+            padding: 1.25rem 1.6rem;
+            margin-bottom: 1.8rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 1.2rem;
+            flex-wrap: wrap;
+        }
+        body.dark-theme .sync-banner {
+            background: #241b1b !important;
+            border-color: #4a3736 !important;
+            border-left-color: #ffb3b3 !important;
+        }
+        .sync-banner-content {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            flex: 1;
+            min-width: 240px;
+        }
+        .sync-banner-icon {
+            width: 46px;
+            height: 46px;
+            border-radius: 50%;
+            background: var(--teal-claro);
+            color: var(--teal-studio);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.4rem;
+            flex-shrink: 0;
+        }
+        .sync-banner-text h4 {
+            font-family: var(--font-display);
+            font-size: 1.02rem;
+            font-weight: 700;
+            margin-bottom: 0.2rem;
+        }
+        .sync-banner-text p {
+            font-size: 0.83rem;
+            color: var(--gris-texto);
+            line-height: 1.45;
+        }
+        body.dark-theme .sync-banner-text p { color: #bfa3a1; }
+
+        /* --- BOTONES --- */
+        .btn-primary-pill {
+            background: var(--teal-studio);
+            color: #FFFFFF !important;
+            border: none;
+            padding: 0.75rem 1.4rem;
+            border-radius: var(--radius-pill);
+            font-size: 0.86rem;
+            font-weight: 700;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.45rem;
+            box-shadow: 0 4px 14px rgba(138, 77, 78, 0.25);
+            transition: var(--transition-smooth);
+            text-decoration: none;
+            font-family: inherit;
+        }
+        .btn-primary-pill:hover:not(:disabled) {
+            background: var(--teal-hover);
+            transform: translateY(-2px);
+        }
+        .btn-primary-pill:disabled {
+            background: #aaa;
+            cursor: not-allowed;
+            box-shadow: none;
+        }
+
+        .btn-secondary {
+            background: var(--blanco-puro);
+            color: var(--dark-studio);
+            border: 1px solid var(--gris-claro);
+            padding: 0.65rem 1.2rem;
+            border-radius: var(--radius-pill);
+            font-size: 0.84rem;
+            font-weight: 600;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.45rem;
+            transition: var(--transition-smooth);
+            text-decoration: none;
+            font-family: inherit;
+        }
+        .btn-secondary:hover {
+            border-color: var(--teal-studio);
+            color: var(--teal-studio);
+        }
+
+        /* --- KPI GRID --- */
+        .kpi-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(215px, 1fr));
+            gap: 1.2rem;
+            margin-bottom: 1.8rem;
+        }
+
+        /* --- CARD PRINCIPAL Y BUSCADOR --- */
+        .card {
+            background: var(--blanco-puro);
+            border-radius: var(--radius-lg);
+            padding: 1.8rem 2rem;
+            box-shadow: var(--shadow-subtle);
+            border: 1px solid var(--gris-claro);
+            margin-bottom: 2rem;
+        }
+        .card-header-actions {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1.5rem;
+            gap: 1rem;
+            flex-wrap: wrap;
+        }
+        .search-box {
+            position: relative;
+            min-width: 260px;
+            flex: 1;
+            max-width: 380px;
+        }
+        .search-box input {
+            width: 100%;
+            padding: 0.68rem 1rem 0.68rem 2.45rem;
+            border-radius: var(--radius-pill);
+            border: 1px solid var(--gris-claro);
+            font-size: 0.85rem;
+            background: var(--fondo-claro);
+            outline: none;
+            transition: var(--transition-smooth);
+            font-family: inherit;
+        }
+        .search-box input:focus {
+            border-color: var(--teal-studio);
+            background: #FFF;
+            box-shadow: 0 0 0 3px var(--teal-claro);
+        }
+        .search-box .material-symbols-outlined {
+            position: absolute;
+            left: 0.9rem;
+            top: 50%;
+            transform: translateY(-50%);
+            font-size: 1.15rem;
+            color: var(--gris-texto);
+        }
+
+        /* --- LISTADO DE CATEGORÍAS --- */
+        .categories-list {
+            display: flex;
+            flex-direction: column;
+            gap: 0.9rem;
+        }
+        .category-row {
+            background: var(--blanco-puro);
+            border: 1px solid var(--gris-claro);
+            border-radius: var(--radius-md);
+            padding: 1rem 1.35rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 1.2rem;
+            flex-wrap: wrap;
+            transition: var(--transition-smooth);
+        }
+        body.dark-theme .category-row {
+            background: #251d1d !important;
+            border-color: #3d2f2e !important;
+        }
+        .category-row:hover {
+            border-color: var(--teal-studio);
+            box-shadow: 0 6px 20px rgba(138, 77, 78, 0.09);
+            transform: translateY(-1px);
+        }
+        .category-row.is-hidden {
+            opacity: 0.65;
+            background: #f6f2f2;
+        }
+        .row-left {
+            display: flex;
+            align-items: center;
+            gap: 1.1rem;
+            flex: 1;
+            min-width: 260px;
+        }
+        .order-controls {
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+            align-items: center;
+            width: 34px;
+        }
+        .btn-order {
+            background: none;
+            border: none;
+            color: var(--gris-texto);
+            cursor: pointer;
+            padding: 2px 4px;
+            border-radius: 4px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: var(--transition-smooth);
+        }
+        .btn-order:hover:not(:disabled) {
+            background: var(--teal-claro);
+            color: var(--teal-studio);
+        }
+        .btn-order:disabled { opacity: 0.25; cursor: not-allowed; }
+        .order-badge {
+            font-size: 0.72rem;
+            font-weight: 800;
+            color: var(--teal-studio);
+            background: var(--teal-claro);
+            padding: 0.16rem 0.55rem;
+            border-radius: var(--radius-pill);
+            min-width: 28px;
+            text-align: center;
+        }
+
+        /* --- AVATAR VISUAL DUAL (IMAGEN REPRESENTATIVA 3:4 + EMOJI) --- */
+        .category-visual-slot {
+            position: relative;
+            width: 56px;
+            height: 74px;
+            flex-shrink: 0;
+            cursor: pointer;
+        }
+        .category-img-thumb {
+            width: 100%;
+            height: 100%;
+            border-radius: 12px;
+            object-fit: cover;
+            border: 2px solid var(--teal-studio);
+            box-shadow: 0 4px 12px rgba(138, 77, 78, 0.18);
+            display: block;
+            background: #eee;
+        }
+        .category-emoji-corner {
+            position: absolute;
+            bottom: -5px;
+            right: -6px;
+            width: 26px;
+            height: 26px;
+            border-radius: 50%;
+            background: var(--blanco-puro);
+            border: 1.5px solid var(--gris-claro);
+            box-shadow: 0 2px 6px rgba(0,0,0,0.15);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.88rem;
+        }
+        body.dark-theme .category-emoji-corner {
+            background: #1e1818;
+            border-color: #4f3d3c;
+        }
+        .category-emoji-only-avatar {
+            width: 56px;
+            height: 56px;
+            margin-top: 9px;
+            border-radius: 50%;
+            background: var(--fondo-claro);
+            border: 2px dashed #c9adad;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+            transition: var(--transition-smooth);
+        }
+        body.dark-theme .category-emoji-only-avatar {
+            background: #1e1818;
+            border-color: #5c4645;
+        }
+        .category-visual-slot:hover .category-emoji-only-avatar {
+            border-color: var(--teal-studio);
+            background: var(--teal-claro);
+        }
+
+        .category-info {
+            display: flex;
+            flex-direction: column;
+            gap: 0.28rem;
+            min-width: 0;
+            flex: 1;
+        }
+        .category-title-wrap {
+            display: flex;
+            align-items: center;
+            gap: 0.55rem;
+            flex-wrap: wrap;
+        }
+        .category-name {
+            font-family: var(--font-display);
+            font-size: 1.12rem;
+            font-weight: 700;
+            color: var(--dark-studio);
+        }
+        body.dark-theme .category-name { color: #ffffff; }
+        .category-slug {
+            font-size: 0.72rem;
+            font-family: monospace;
+            background: var(--fondo-claro);
+            color: var(--gris-texto);
+            padding: 0.15rem 0.5rem;
+            border-radius: 6px;
+            border: 1px solid var(--gris-claro);
+        }
+        body.dark-theme .category-slug {
+            background: #1e1818;
+            border-color: #3d2f2e;
+            color: #bfa3a1;
+        }
+        .visual-mode-chip {
+            font-size: 0.68rem;
+            font-weight: 700;
+            padding: 0.16rem 0.55rem;
+            border-radius: var(--radius-pill);
+            display: inline-flex;
+            align-items: center;
+            gap: 3px;
+        }
+        .visual-mode-chip.has-img {
+            background: var(--teal-claro);
+            color: var(--teal-studio);
+        }
+        .visual-mode-chip.emoji-only {
+            background: #f2eded;
+            color: #7a6b6a;
+            cursor: pointer;
+        }
+        .visual-mode-chip.emoji-only:hover {
+            background: var(--teal-claro);
+            color: var(--teal-studio);
+        }
+        body.dark-theme .visual-mode-chip.emoji-only {
+            background: #332727;
+            color: #cbb5b3;
+        }
+        .category-desc {
+            font-size: 0.8rem;
+            color: var(--gris-texto);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            max-width: 480px;
+        }
+        body.dark-theme .category-desc { color: #bfa3a1; }
+
+        .row-right {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            flex-shrink: 0;
+            flex-wrap: wrap;
+        }
+        .products-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.4rem;
+            background: var(--teal-claro);
+            color: var(--teal-studio);
+            padding: 0.35rem 0.85rem;
+            border-radius: var(--radius-pill);
+            font-size: 0.78rem;
+            font-weight: 700;
+            text-decoration: none;
+            transition: var(--transition-smooth);
+        }
+        .products-badge:hover {
+            background: var(--teal-studio);
+            color: #FFF;
+        }
+
+        /* Switch de visibilidad */
+        .visibility-switch {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-size: 0.78rem;
+            font-weight: 600;
+            color: var(--gris-texto);
+            cursor: pointer;
+            user-select: none;
+        }
+        body.dark-theme .visibility-switch { color: #d6c3c1; }
+        .switch-input {
+            position: relative;
+            width: 38px;
+            height: 22px;
+            appearance: none;
+            background: #D1C3C2;
+            border-radius: 50px;
+            cursor: pointer;
+            outline: none;
+            transition: 0.25s;
+        }
+        .switch-input:checked { background: var(--teal-studio); }
+        .switch-input::before {
+            content: '';
+            position: absolute;
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            top: 3px;
+            left: 3px;
+            background: #FFF;
+            transition: 0.25s;
+        }
+        .switch-input:checked::before { transform: translateX(16px); }
+
+        .actions-group { display: flex; align-items: center; gap: 0.4rem; }
+        .btn-action-icon {
+            width: 34px;
+            height: 34px;
+            border-radius: 50%;
+            border: 1px solid var(--gris-claro);
+            background: var(--blanco-puro);
+            color: var(--gris-texto);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: var(--transition-smooth);
+            text-decoration: none;
+        }
+        body.dark-theme .btn-action-icon {
+            background: #1e1818;
+            border-color: #4f3d3c;
+            color: #eedfdd;
+        }
+        .btn-action-icon:hover {
+            border-color: var(--teal-studio);
+            color: var(--teal-studio);
+            transform: scale(1.08);
+        }
+        .btn-action-icon.btn-delete:hover {
+            border-color: var(--danger-color);
+            color: var(--danger-color);
+            background: var(--danger-light);
+        }
+
+        /* --- MODALES --- */
+        .modal-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(25, 18, 18, 0.65);
+            backdrop-filter: blur(4px);
+            z-index: 1000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 1.25rem;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.25s ease;
+        }
+        .modal-overlay.active { opacity: 1; pointer-events: auto; }
+        .modal-box {
+            background: var(--blanco-puro);
+            border-radius: var(--radius-lg);
+            width: 100%;
+            max-width: 740px;
+            border: 1px solid var(--gris-claro);
+            box-shadow: 0 22px 55px rgba(0, 0, 0, 0.28);
+            transform: translateY(18px) scale(0.98);
+            transition: transform 0.25s ease;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            max-height: 92vh;
+        }
+        body.dark-theme .modal-box {
+            background: #1e1818 !important;
+            border-color: #3d2f2e !important;
+        }
+        .modal-overlay.active .modal-box { transform: translateY(0) scale(1); }
+        .modal-header {
+            padding: 1.3rem 1.8rem;
+            border-bottom: 1px solid var(--gris-claro);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        body.dark-theme .modal-header { border-bottom-color: #382c2b; }
+        .modal-header h3 {
+            font-family: var(--font-display);
+            font-size: 1.35rem;
+            font-weight: 700;
+        }
+        .modal-close-btn {
+            background: none;
+            border: none;
+            font-size: 1.35rem;
+            color: var(--gris-texto);
+            cursor: pointer;
+            padding: 0.2rem 0.45rem;
+            border-radius: 50%;
+        }
+        .modal-body {
+            padding: 1.5rem 1.8rem;
+            display: flex;
+            flex-direction: column;
+            gap: 1.2rem;
+            overflow-y: auto;
+        }
+        .modal-two-col {
+            display: grid;
+            grid-template-columns: 1.25fr 1fr;
+            gap: 1.5rem;
+            align-items: start;
+        }
+        @media (max-width: 720px) {
+            .modal-two-col { grid-template-columns: 1fr; }
+        }
+
+        .form-group { display: flex; flex-direction: column; gap: 0.35rem; }
+        .form-group label {
+            font-size: 0.76rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.6px;
+            color: var(--gris-texto);
+        }
+        body.dark-theme .form-group label { color: #bfa3a1; }
+        .form-group input[type="text"],
+        .form-group input[type="number"],
+        .form-group textarea,
+        .form-group select {
+            padding: 0.72rem 0.95rem;
+            border-radius: var(--radius-sm);
+            border: 1px solid var(--gris-claro);
+            font-size: 0.9rem;
+            font-family: inherit;
+            outline: none;
+            transition: var(--transition-smooth);
+            background: var(--fondo-claro);
+        }
+        .form-group input:focus,
+        .form-group textarea:focus,
+        .form-group select:focus {
+            border-color: var(--teal-studio);
+            background: #FFF;
+            box-shadow: 0 0 0 3px var(--teal-claro);
+        }
+        .field-hint { font-size: 0.73rem; color: var(--gris-texto); line-height: 1.35; }
+        body.dark-theme .field-hint { color: #a78e8c; }
+
+        /* --- SELECTOR EMOJI --- */
+        .emoji-presets-box {
+            display: flex;
+            flex-direction: column;
+            gap: 0.55rem;
+            max-height: 175px;
+            overflow-y: auto;
+            border: 1px solid var(--gris-claro);
+            border-radius: var(--radius-md);
+            padding: 0.75rem;
+            background: var(--fondo-claro);
+        }
+        body.dark-theme .emoji-presets-box {
+            background: #281f1f;
+            border-color: #3d2f2e;
+        }
+        .emoji-presets {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.35rem;
+        }
+        .emoji-pill {
+            background: var(--blanco-puro);
+            border: 1px solid var(--gris-claro);
+            padding: 0.28rem 0.6rem;
+            border-radius: var(--radius-pill);
+            font-size: 0.78rem;
+            cursor: pointer;
+            transition: var(--transition-smooth);
+            font-family: inherit;
+        }
+        body.dark-theme .emoji-pill {
+            background: #1e1818;
+            border-color: #4f3d3c;
+            color: #eedfdd;
+        }
+        .emoji-pill:hover, .emoji-pill.active {
+            border-color: var(--teal-studio);
+            background: var(--teal-claro);
+            color: var(--teal-studio);
+            font-weight: 700;
+        }
+
+        /* --- DROPZONE IMAGEN REPRESENTATIVA 3:4 --- */
+        .cat-image-uploader-panel {
+            background: var(--fondo-claro);
+            border: 1px solid var(--gris-claro);
+            border-radius: 16px;
+            padding: 1.1rem;
+            display: flex;
+            flex-direction: column;
+            gap: 0.8rem;
+        }
+        body.dark-theme .cat-image-uploader-panel {
+            background: #261e1e;
+            border-color: #3d2f2e;
+        }
+        .cat-dropzone {
+            position: relative;
+            width: 100%;
+            max-width: 190px;
+            margin: 0 auto;
+            aspect-ratio: 896 / 1200;
+            border-radius: 16px;
+            border: 2px dashed #cca8a8;
+            background: var(--blanco-puro);
+            overflow: hidden;
+            cursor: pointer;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            padding: 0.9rem;
+            transition: var(--transition-smooth);
+        }
+        body.dark-theme .cat-dropzone {
+            background: #1e1818;
+            border-color: #5c4645;
+        }
+        .cat-dropzone:hover,
+        .cat-dropzone.drag-over {
+            border-color: var(--teal-studio);
+            background: #fff7f7;
+            transform: scale(1.01);
+        }
+        .cat-dropzone img {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+        .cat-dropzone-badge-emoji {
+            position: absolute;
+            bottom: 10px;
+            right: 10px;
+            width: 34px;
+            height: 34px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.92);
+            box-shadow: 0 3px 10px rgba(0, 0, 0, 0.2);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.15rem;
+            z-index: 2;
+        }
+        .cat-dropzone-loading {
+            position: absolute;
+            inset: 0;
+            background: rgba(33, 26, 25, 0.78);
+            color: #fff;
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+            z-index: 4;
+            font-size: 0.78rem;
+            font-weight: 600;
+            padding: 0.8rem;
+        }
+        .cat-dropzone-loading.active { display: flex; }
+        .spinner-ring {
+            width: 26px;
+            height: 26px;
+            border: 3px solid rgba(255, 255, 255, 0.25);
+            border-top-color: #ffb3b3;
+            border-radius: 50%;
+            animation: spinCatImg 0.8s linear infinite;
+        }
+        @keyframes spinCatImg { to { transform: rotate(360deg); } }
+
+        .modal-footer {
+            padding: 1.15rem 1.8rem;
+            border-top: 1px solid var(--gris-claro);
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            gap: 0.8rem;
+            background: var(--fondo-claro);
+        }
+        body.dark-theme .modal-footer {
+            background: #241b1b;
+            border-top-color: #382c2b;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 3.5rem 2rem;
+            color: var(--gris-texto);
+        }
+    </style>
+</head>
+<body>
+
+    <div id="dashboardView">
+        <aside class="sidebar"></aside>
+
+        <main class="main-content">
+            <header class="topbar">
+                <div class="topbar-header">
+                    <h2>🗂️ Gestión de Categorías</h2>
+                    <p>Crea, ordena y personaliza tus categorías con <strong>icono emoji</strong> e <strong>imagen representativa opcional</strong>.</p>
+                </div>
+                <div class="user-info">
+                    <span id="adminName">Cargando...</span>
+                    <button class="logout-btn" onclick="logout()">Salir</button>
+                </div>
+            </header>
+
+            <!-- Banner de Sincronización -->
+            <section class="sync-banner">
+                <div class="sync-banner-content">
+                    <div class="sync-banner-icon">✨</div>
+                    <div class="sync-banner-text">
+                        <h4>Sincronización Directa con Tienda e Inventario</h4>
+                        <p>El orden, visibilidad, <strong>emoji</strong> y <strong>fotografía representativa (896 × 1200 px · 3:4)</strong> que configures aquí se actualizan al instante en el <strong>Shop</strong>, menús laterales y el editor de productos.</p>
+                    </div>
+                </div>
+                <div style="display: flex; gap: 0.6rem; align-items: center; flex-wrap: wrap;">
+                    <a href="../shop.html" target="_blank" class="btn-secondary">
+                        <span class="material-symbols-outlined" style="font-size: 1.05rem;">open_in_new</span>
+                        <span>Ver Shop</span>
+                    </a>
+                    <button type="button" onclick="openCategoryModal(false)" class="btn-primary-pill">
+                        <span class="material-symbols-outlined" style="font-size: 1.15rem;">add_circle</span>
+                        <span>Nueva Categoría</span>
+                    </button>
+                </div>
+            </section>
+
+            <!-- KPIs Resumen -->
+            <div class="kpi-grid">
+                <div class="kpi-card">
+                    <div class="kpi-icon" style="background: var(--teal-claro); color: var(--teal-studio);">🗂️</div>
+                    <div class="kpi-data">
+                        <h4>Total Categorías</h4>
+                        <p id="kpi-total-cats">0</p>
+                    </div>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-icon" style="background: rgba(21, 128, 61, 0.12); color: #15803D;">✅</div>
+                    <div class="kpi-data">
+                        <h4>Visibles en Shop</h4>
+                        <p id="kpi-active-cats">0</p>
+                    </div>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-icon" style="background: rgba(138, 77, 78, 0.14); color: var(--teal-studio);">🖼️</div>
+                    <div class="kpi-data">
+                        <h4>Con Foto Representativa</h4>
+                        <p id="kpi-with-image">0</p>
+                    </div>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-icon" style="background: rgba(234, 88, 12, 0.12); color: #EA580C;">⭐</div>
+                    <div class="kpi-data">
+                        <h4>Categoría Principal</h4>
+                        <p id="kpi-top-category" style="font-size: 1.1rem; font-family: var(--font-main); font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 175px;">-</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Listado de Categorías -->
+            <section class="card">
+                <div class="card-header-actions">
+                    <div>
+                        <h3 style="font-family: var(--font-display); font-size: 1.35rem; margin-bottom: 0.2rem;">Listado y Orden de Categorías</h3>
+                        <p style="font-size: 0.84rem; color: var(--gris-texto);">Usa las flechas ▲ / ▼ para ordenar cómo aparecen en la tienda. Haz clic sobre el avatar o en editar para añadir una foto representativa.</p>
+                    </div>
+                    <div class="search-box">
+                        <span class="material-symbols-outlined">search</span>
+                        <input type="text" id="catSearchInput" placeholder="Buscar por nombre, slug o descripción..." oninput="handleSearch(this.value)">
+                    </div>
+                </div>
+
+                <div id="categoriesList" class="categories-list">
+                    <div style="text-align: center; padding: 2.5rem; color: var(--gris-texto);">
+                        <p>⏳ Cargando categorías...</p>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- Modal Crear / Editar Categoría -->
+    <div id="categoryModal" class="modal-overlay" onclick="handleBackdropClick(event)">
+        <div class="modal-box">
+            <div class="modal-header">
+                <h3 id="modalTitle">Nueva Categoría</h3>
+                <button type="button" class="modal-close-btn" onclick="closeCategoryModal()">✕</button>
+            </div>
+            <form id="categoryForm" onsubmit="handleSaveCategory(event)">
+                <input type="hidden" id="editCatId" value="">
+                <div class="modal-body">
+                    <div class="modal-two-col">
+                        <!-- Columna Izquierda: Datos & Emoji -->
+                        <div style="display: flex; flex-direction: column; gap: 1rem;">
+                            <div class="form-group">
+                                <label for="catNombre">Nombre de la Categoría *</label>
+                                <input type="text" id="catNombre" required placeholder="Ej: Chaquetas Denim" oninput="handleNameInput(this.value)">
+                                <span class="field-hint">Nombre visible para tus clientas en el Shop y filtros.</span>
+                            </div>
+
+                            <div style="display: grid; grid-template-columns: 1.5fr 1fr; gap: 0.8rem;">
+                                <div class="form-group">
+                                    <label for="catSlug">Slug URL *</label>
+                                    <input type="text" id="catSlug" required placeholder="ej: chaquetas-denim">
+                                </div>
+                                <div class="form-group">
+                                    <label for="catOrden">Orden</label>
+                                    <input type="number" id="catOrden" min="1" step="1" placeholder="1">
+                                </div>
+                            </div>
+
+                            <div class="form-group">
+                                <label for="catIcono">Icono Emoji (Base) *</label>
+                                <div style="display: flex; gap: 0.7rem; align-items: center; margin-bottom: 0.3rem;">
+                                    <input type="text" id="catIcono" required maxlength="10" value="✨"
+                                           style="width: 68px; text-align: center; font-size: 1.45rem; padding: 0.35rem; border: 2px solid var(--teal-studio); border-radius: 12px;"
+                                           oninput="syncActiveEmoji(this.value)">
+                                    <span class="field-hint">Se muestra siempre como insignia rápida o cuando la categoría no tiene foto.</span>
+                                </div>
+
+                                <div class="emoji-presets-box">
+                                    <div>
+                                        <span style="font-size: 0.68rem; font-weight: 700; text-transform: uppercase; color: var(--teal-studio); display: block; margin-bottom: 0.28rem;">👖 Denim & Prendas Inferiores:</span>
+                                        <div class="emoji-presets">
+                                            <button type="button" class="emoji-pill" onclick="selectEmoji('👖')">👖 Jeans / Pantalones</button>
+                                            <button type="button" class="emoji-pill" onclick="selectEmoji('🧘‍♀️')">🧘‍♀️ Calzas</button>
+                                            <button type="button" class="emoji-pill" onclick="selectEmoji('🩳')">🩳 Shorts</button>
+                                        </div>
+                                    </div>
+                                    <div>
+                                        <span style="font-size: 0.68rem; font-weight: 700; text-transform: uppercase; color: var(--teal-studio); display: block; margin-bottom: 0.28rem;">✨ Cuerpo Completo & Tops:</span>
+                                        <div class="emoji-presets">
+                                            <button type="button" class="emoji-pill" onclick="selectEmoji('✨')">✨ Conjuntos</button>
+                                            <button type="button" class="emoji-pill" onclick="selectEmoji('👗')">👗 Enteritos / Vestidos</button>
+                                            <button type="button" class="emoji-pill" onclick="selectEmoji('👚')">👚 Poleras / Blusas</button>
+                                            <button type="button" class="emoji-pill" onclick="selectEmoji('🩱')">🩱 Bodys / Corsets</button>
+                                            <button type="button" class="emoji-pill" onclick="selectEmoji('🧥')">🧥 Chaquetas</button>
+                                        </div>
+                                    </div>
+                                    <div>
+                                        <span style="font-size: 0.68rem; font-weight: 700; text-transform: uppercase; color: var(--teal-studio); display: block; margin-bottom: 0.28rem;">💎 Líneas & Colecciones:</span>
+                                        <div class="emoji-presets">
+                                            <button type="button" class="emoji-pill" onclick="selectEmoji('👔')">👔 MEN / Hombre</button>
+                                            <button type="button" class="emoji-pill" onclick="selectEmoji('🔥')">🔥 Tendencias</button>
+                                            <button type="button" class="emoji-pill" onclick="selectEmoji('💎')">💎 Alta Costura</button>
+                                            <button type="button" class="emoji-pill" onclick="selectEmoji('👜')">👜 Accesorios</button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="form-group">
+                                <label for="catDescripcion">Descripción Breve</label>
+                                <textarea id="catDescripcion" rows="2" placeholder="Ej: Denim premium de calce perfecto que realza tu silueta"></textarea>
+                            </div>
+
+                            <div class="form-group">
+                                <label class="visibility-switch" style="font-size: 0.86rem; color: var(--dark-studio); text-transform: none; letter-spacing: 0;">
+                                    <input type="checkbox" id="catVisible" class="switch-input" checked>
+                                    <span>Categoría visible en Shop y menús</span>
+                                </label>
+                            </div>
+                        </div>
+
+                        <!-- Columna Derecha: Imagen Representativa Opcional (3:4 · 896x1200) -->
+                        <div class="cat-image-uploader-panel">
+                            <div>
+                                <div style="font-size: 0.78rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.5px; color: var(--teal-studio);">
+                                    🖼️ Imagen Representativa (Opcional)
+                                </div>
+                                <p class="field-hint" style="margin-top: 0.2rem;">
+                                    Adicional al emoji: sube una fotografía editorial para representar visualmente esta categoría en filtros y vitrinas.
+                                </p>
+                            </div>
+
+                            <div class="cat-dropzone"
+                                 id="catImageDropzone"
+                                 onclick="triggerCatImageInput()"
+                                 ondragover="handleImgDragOver(event)"
+                                 ondragleave="handleImgDragLeave(event)"
+                                 ondrop="handleImgDrop(event)">
+                                <div id="catDropzonePlaceholder">
+                                    <div style="font-size: 2rem; margin-bottom: 0.3rem;">📷</div>
+                                    <div style="font-size: 0.8rem; font-weight: 700; color: var(--teal-studio);">Subir foto de categoría</div>
+                                    <div style="font-size: 0.7rem; color: var(--gris-texto); margin-top: 0.25rem;">Clic o arrastrar aquí</div>
+                                </div>
+                                <img id="catModalPreviewImg" src="" alt="Vista previa" style="display: none;" />
+                                <div class="cat-dropzone-badge-emoji" id="catModalBadgeEmoji">✨</div>
+                                <div class="cat-dropzone-loading" id="catModalImgLoading">
+                                    <div class="spinner-ring"></div>
+                                    <span>Ajustando a 896×1200 px y subiendo...</span>
+                                </div>
+                            </div>
+
+                            <input type="file"
+                                   id="catImageFileInput"
+                                   accept="image/webp,image/png,image/jpeg"
+                                   style="display: none;"
+                                   onchange="handleCatImageSelect(event)" />
+
+                            <div style="background: rgba(138, 77, 78, 0.06); border-radius: 10px; padding: 0.65rem 0.8rem; font-size: 0.74rem; line-height: 1.45;">
+                                <div><strong>📐 Medida exacta:</strong> 896 × 1200 px (3:4)</div>
+                                <div><strong>📁 Formatos:</strong> WEBP, PNG o JPG</div>
+                                <div id="catModalImgMeta" style="color: var(--teal-studio); font-weight: 700; margin-top: 0.2rem;">
+                                    Sin imagen (se usará el icono emoji)
+                                </div>
+                            </div>
+
+                            <div style="display: flex; gap: 0.5rem;">
+                                <button type="button" class="btn-primary-pill" style="flex: 1; justify-content: center; padding: 0.6rem 0.8rem; font-size: 0.78rem;" onclick="triggerCatImageInput()">
+                                    📤 <span id="btnUploadCatImgLabel">Subir Foto</span>
+                                </button>
+                                <button type="button" class="btn-secondary" id="btnClearCatImg" style="padding: 0.6rem 0.8rem; font-size: 0.78rem; display: none;" onclick="clearModalCategoryImage()" title="Quitar fotografía y dejar solo el emoji">
+                                    🗑️ Quitar
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="modal-footer">
+                    <button type="button" class="btn-secondary" onclick="closeCategoryModal()">Cancelar</button>
+                    <button type="submit" class="btn-primary-pill" id="btnSaveCategory">
+                        <span class="material-symbols-outlined" style="font-size: 1.1rem;">save</span>
+                        <span id="btnSaveCategoryText">Guardar Categoría</span>
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal Confirmar Eliminación -->
+    <div id="deleteModal" class="modal-overlay" onclick="handleBackdropClick(event)">
+        <div class="modal-box" style="max-width: 480px;">
+            <div class="modal-header">
+                <h3 style="color: var(--danger-color);">Eliminar Categoría</h3>
+                <button type="button" class="modal-close-btn" onclick="closeDeleteModal()">✕</button>
+            </div>
+            <div class="modal-body">
+                <p id="deleteMessage" style="font-size: 0.94rem; line-height: 1.5;"></p>
+                <div id="deleteWarningBox" style="background: var(--danger-light); border: 1px solid rgba(186, 26, 26, 0.25); border-radius: var(--radius-sm); padding: 0.9rem; font-size: 0.82rem; color: var(--danger-color);">
+                    ⚠️ Esta categoría tiene productos asignados. Puedes reasignarlos a otra categoría abajo o dejarlos sin esta categoría sin eliminar ningún producto.
+                </div>
+                <div id="reassignGroup" class="form-group" style="display: none;">
+                    <label for="reassignSelect">Reasignar productos a (opcional):</label>
+                    <select id="reassignSelect">
+                        <option value="">-- Dejar sin reasignar --</option>
+                    </select>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn-secondary" onclick="closeDeleteModal()">Cancelar</button>
+                <button type="button" class="logout-btn" style="padding: 0.7rem 1.3rem; border-radius: 50px;" id="btnConfirmDelete" onclick="confirmDeleteCategory()">
+                    Eliminar Categoría
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let categoriesData = [];
+        let categoryToDeleteId = null;
+        let searchQuery = '';
+        let currentModalImageUrl = '';
+        let isUploadingCategoryImage = false;
+
+        function escapeHtml(str) {
+            if (str === null || str === undefined) return '';
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        function slugifyText(text) {
+            return String(text || '')
+                .trim()
+                .toLowerCase()
+                .normalize('NFD')
+                .replace(/[\u0300-\u036f]/g, '')
+                .replace(/[^a-z0-9]+/g, '-')
+                .replace(/^-+|-+$/g, '');
+        }
+
+        window.addEventListener('DOMContentLoaded', () => {
+            if (!localStorage.getItem('admin_token')) {
+                window.location.href = 'index.html';
+                return;
+            }
+            loadCategories();
+        });
+
+        async function loadCategories() {
+            try {
+                const res = await adminFetch('/api/admin/categories');
+                if (!res) return;
+                const json = await res.json();
+                if (json.success) {
+                    categoriesData = json.data || json.categories || [];
+                    renderCategories();
+                    updateKPIs();
+                } else {
+                    showToast(json.error || 'Error al cargar categorías', 'error');
+                }
+            } catch (err) {
+                console.error('Error cargando categorías:', err);
+                showToast('Error de conexión al cargar categorías', 'error');
+            }
+        }
+
+        function updateKPIs() {
+            const total = categoriesData.length;
+            const active = categoriesData.filter(c => c.visible !== 0 && c.visible !== false).length;
+            const withImg = categoriesData.filter(c => c.imagen_url && String(c.imagen_url).trim() !== '').length;
+
+            let topCat = '-';
+            let maxCount = -1;
+            categoriesData.forEach(c => {
+                if ((c.productos_count || 0) > maxCount) {
+                    maxCount = c.productos_count || 0;
+                    topCat = `${c.icono || '✨'} ${c.nombre} (${maxCount})`;
+                }
+            });
+
+            document.getElementById('kpi-total-cats').textContent = total;
+            document.getElementById('kpi-active-cats').textContent = active;
+            document.getElementById('kpi-with-image').textContent = `${withImg} / ${total}`;
+            document.getElementById('kpi-top-category').textContent = total > 0 && maxCount > 0 ? topCat : (total > 0 ? categoriesData[0].nombre : '-');
+        }
+
+        function renderCategories() {
+            const container = document.getElementById('categoriesList');
+            if (!container) return;
+
+            let filtered = categoriesData;
+            if (searchQuery) {
+                const q = searchQuery.toLowerCase();
+                filtered = categoriesData.filter(c =>
+                    (c.nombre && c.nombre.toLowerCase().includes(q)) ||
+                    (c.slug && c.slug.toLowerCase().includes(q)) ||
+                    (c.descripcion && c.descripcion.toLowerCase().includes(q))
+                );
+            }
+
+            if (filtered.length === 0) {
+                container.innerHTML = `
+                    <div class="empty-state">
+                        <div style="font-size: 3rem; margin-bottom: 0.8rem;">🗂️</div>
+                        <h4 style="font-family: var(--font-display); font-size: 1.25rem; margin-bottom: 0.4rem;">No se encontraron categorías</h4>
+                        <p style="font-size: 0.85rem; max-width: 400px; margin: 0 auto 1.4rem auto;">
+                            ${searchQuery ? 'Prueba con otro término de búsqueda.' : 'Crea tu primera categoría para organizar el catálogo.'}
+                        </p>
+                        <button type="button" onclick="openCategoryModal(false)" class="btn-primary-pill">
+                            <span>➕ Crear Categoría</span>
+                        </button>
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = filtered.map((cat, index) => {
+                const isFirst = index === 0;
+                const isLast = index === filtered.length - 1;
+                const isVisible = cat.visible !== 0 && cat.visible !== false;
+                const pCount = cat.productos_count || 0;
+                const icon = cat.icono || '✨';
+                const imgUrl = (cat.imagen_url || '').trim();
+                const hasImg = Boolean(imgUrl);
+                const desc = cat.descripcion || 'Sin descripción breve configurada';
+
+                const visualAvatarHtml = hasImg
+                    ? `
+                        <div class="category-visual-slot" onclick="editCategory(${cat.id})" title="Clic para editar imagen o datos de ${escapeHtml(cat.nombre)}">
+                            <img class="category-img-thumb" src="${escapeHtml(imgUrl)}" alt="${escapeHtml(cat.nombre)}" />
+                            <span class="category-emoji-corner" title="Emoji: ${escapeHtml(icon)}">${escapeHtml(icon)}</span>
+                        </div>
+                    `
+                    : `
+                        <div class="category-visual-slot" onclick="editCategory(${cat.id})" title="Sin imagen representativa — Clic para agregar foto">
+                            <div class="category-emoji-only-avatar">${escapeHtml(icon)}</div>
+                        </div>
+                    `;
+
+                return `
+                    <div class="category-row ${!isVisible ? 'is-hidden' : ''}" data-id="${cat.id}">
+                        <div class="row-left">
+                            <div class="order-controls">
+                                <button type="button" class="btn-order" onclick="moveCategory(${cat.id}, -1)" ${isFirst || searchQuery ? 'disabled' : ''} title="Subir posición">
+                                    <span class="material-symbols-outlined" style="font-size: 1.15rem;">keyboard_arrow_up</span>
+                                </button>
+                                <span class="order-badge">#${index + 1}</span>
+                                <button type="button" class="btn-order" onclick="moveCategory(${cat.id}, 1)" ${isLast || searchQuery ? 'disabled' : ''} title="Bajar posición">
+                                    <span class="material-symbols-outlined" style="font-size: 1.15rem;">keyboard_arrow_down</span>
+                                </button>
+                            </div>
+
+                            ${visualAvatarHtml}
+
+                            <div class="category-info">
+                                <div class="category-title-wrap">
+                                    <h4 class="category-name">${escapeHtml(cat.nombre)}</h4>
+                                    <span class="category-slug">slug: ${escapeHtml(cat.slug)}</span>
+                                    ${hasImg
+                                        ? `<span class="visual-mode-chip has-img">🖼️ Foto + Emoji</span>`
+                                        : `<span class="visual-mode-chip emoji-only" onclick="editCategory(${cat.id})">+ Agregar foto</span>`}
+                                </div>
+                                <p class="category-desc" title="${escapeHtml(desc)}">${escapeHtml(desc)}</p>
+                            </div>
+                        </div>
+
+                        <div class="row-right">
+                            <a href="inventario.html" class="products-badge" title="Ver inventario">
+                                <span class="material-symbols-outlined" style="font-size: 1rem;">inventory_2</span>
+                                <span>${pCount} ${pCount === 1 ? 'producto' : 'productos'}</span>
+                            </a>
+
+                            <label class="visibility-switch" title="Mostrar u ocultar en el Shop">
+                                <input type="checkbox" class="switch-input" ${isVisible ? 'checked' : ''} onchange="toggleCategoryVisibility(${cat.id}, this.checked)">
+                                <span>${isVisible ? 'Visible' : 'Oculta'}</span>
+                            </label>
+
+                            <div class="actions-group">
+                                <a href="../shop.html?categoria=${encodeURIComponent(cat.slug)}" target="_blank" class="btn-action-icon" title="Ver categoría en Shop">
+                                    <span class="material-symbols-outlined" style="font-size: 1.08rem;">visibility</span>
+                                </a>
+                                <button type="button" class="btn-action-icon" onclick="editCategory(${cat.id})" title="Editar categoría e imagen">
+                                    <span class="material-symbols-outlined" style="font-size: 1.08rem;">edit</span>
+                                </button>
+                                <button type="button" class="btn-action-icon btn-delete" onclick="promptDeleteCategory(${cat.id})" title="Eliminar categoría">
+                                    <span class="material-symbols-outlined" style="font-size: 1.08rem;">delete</span>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function handleSearch(q) {
+            searchQuery = (q || '').trim();
+            renderCategories();
+        }
+
+        async function moveCategory(id, direction) {
+            const index = categoriesData.findIndex(c => c.id === id);
+            if (index === -1) return;
+            const targetIndex = index + direction;
+            if (targetIndex < 0 || targetIndex >= categoriesData.length) return;
+
+            const temp = categoriesData[index];
+            categoriesData[index] = categoriesData[targetIndex];
+            categoriesData[targetIndex] = temp;
+            renderCategories();
+
+            try {
+                const res = await adminFetch('/api/admin/categories/reorder', {
+                    method: 'POST',
+                    body: JSON.stringify({ ordered_ids: categoriesData.map(c => c.id) })
+                });
+                if (!res) return;
+                const json = await res.json();
+                if (json.success) showToast('Orden de categorías actualizado');
+                else { showToast(json.error || 'Error al reordenar', 'error'); loadCategories(); }
+            } catch (err) {
+                showToast('Error al guardar el nuevo orden', 'error');
+                loadCategories();
+            }
+        }
+
+        async function toggleCategoryVisibility(id, isVisible) {
+            const cat = categoriesData.find(c => c.id === id);
+            if (!cat) return;
+            try {
+                const res = await adminFetch(`/api/admin/categories/${id}`, {
+                    method: 'PUT',
+                    body: JSON.stringify({ visible: isVisible ? 1 : 0 })
+                });
+                if (!res) return;
+                const json = await res.json();
+                if (json.success) {
+                    cat.visible = isVisible ? 1 : 0;
+                    showToast(`Categoría "${cat.nombre}" ${isVisible ? 'visible en Shop' : 'oculta'}`);
+                    renderCategories();
+                    updateKPIs();
+                } else {
+                    showToast(json.error || 'Error al cambiar visibilidad', 'error');
+                    loadCategories();
+                }
+            } catch (err) {
+                showToast('Error al actualizar visibilidad', 'error');
+                loadCategories();
+            }
+        }
+
+        // --- GESTIÓN DE IMAGEN REPRESENTATIVA EN MODAL (896x1200 · 3:4) ---
+        function updateModalImagePreviewUI(metaText) {
+            const imgEl = document.getElementById('catModalPreviewImg');
+            const placeholderEl = document.getElementById('catDropzonePlaceholder');
+            const clearBtn = document.getElementById('btnClearCatImg');
+            const btnLabel = document.getElementById('btnUploadCatImgLabel');
+            const metaEl = document.getElementById('catModalImgMeta');
+
+            if (currentModalImageUrl) {
+                imgEl.src = currentModalImageUrl;
+                imgEl.style.display = 'block';
+                placeholderEl.style.display = 'none';
+                clearBtn.style.display = 'inline-flex';
+                btnLabel.textContent = 'Reemplazar Foto';
+                metaEl.textContent = metaText || '✓ Imagen representativa activa (896 × 1200 px)';
+            } else {
+                imgEl.src = '';
+                imgEl.style.display = 'none';
+                placeholderEl.style.display = 'block';
+                clearBtn.style.display = 'none';
+                btnLabel.textContent = 'Subir Foto';
+                metaEl.textContent = 'Sin imagen (se usará el icono emoji)';
+            }
+        }
+
+        function triggerCatImageInput() {
+            if (isUploadingCategoryImage) return;
+            const inp = document.getElementById('catImageFileInput');
+            if (inp) {
+                inp.value = '';
+                inp.click();
+            }
+        }
+
+        function clearModalCategoryImage() {
+            currentModalImageUrl = '';
+            updateModalImagePreviewUI();
+        }
+
+        function handleImgDragOver(e) {
+            e.preventDefault();
+            document.getElementById('catImageDropzone').classList.add('drag-over');
+        }
+
+        function handleImgDragLeave(e) {
+            e.preventDefault();
+            document.getElementById('catImageDropzone').classList.remove('drag-over');
+        }
+
+        function handleImgDrop(e) {
+            e.preventDefault();
+            document.getElementById('catImageDropzone').classList.remove('drag-over');
+            const file = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+            if (file) uploadRepresentativeCategoryImage(file);
+        }
+
+        function handleCatImageSelect(e) {
+            const file = e.target.files && e.target.files[0];
+            if (file) uploadRepresentativeCategoryImage(file);
+        }
+
+        function canvasToBlob3x4(canvas) {
+            return new Promise((resolve) => {
+                canvas.toBlob((webpBlob) => {
+                    if (webpBlob && webpBlob.type === 'image/webp') {
+                        resolve({ blob: webpBlob, ext: 'webp' });
+                    } else {
+                        canvas.toBlob((jpgBlob) => {
+                            resolve({ blob: jpgBlob, ext: 'jpg' });
+                        }, 'image/jpeg', 0.92);
+                    }
+                }, 'image/webp', 0.92);
+            });
+        }
+
+        function uploadRepresentativeCategoryImage(file) {
+            const allowedMimes = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp'];
+            if (!allowedMimes.includes((file.type || '').toLowerCase())) {
+                showToast('Formato no compatible. Usa WEBP, PNG o JPG.', 'error');
+                return;
+            }
+            if (file.size > 15 * 1024 * 1024) {
+                showToast('El archivo supera el límite de 15 MB.', 'error');
+                return;
+            }
+
+            const loadingEl = document.getElementById('catModalImgLoading');
+            loadingEl.classList.add('active');
+            isUploadingCategoryImage = true;
+
+            const reader = new FileReader();
+            reader.onerror = () => {
+                isUploadingCategoryImage = false;
+                loadingEl.classList.remove('active');
+                showToast('No se pudo leer la imagen.', 'error');
+            };
+            reader.onload = (ev) => {
+                const img = new Image();
+                img.onerror = () => {
+                    isUploadingCategoryImage = false;
+                    loadingEl.classList.remove('active');
+                    showToast('Imagen dañada o formato inválido.', 'error');
+                };
+                img.onload = async () => {
+                    try {
+                        const origW = img.naturalWidth || img.width;
+                        const origH = img.naturalHeight || img.height;
+                        const targetW = 896;
+                        const targetH = 1200;
+
+                        // Regla Poppy Jeans: Canvas 3:4 exacto (896x1200 px) con recorte centrado tipo cover
+                        const canvas = document.createElement('canvas');
+                        canvas.width = targetW;
+                        canvas.height = targetH;
+                        const ctx = canvas.getContext('2d');
+                        ctx.imageSmoothingEnabled = true;
+                        ctx.imageSmoothingQuality = 'high';
+                        ctx.fillStyle = '#FFFFFF';
+                        ctx.fillRect(0, 0, targetW, targetH);
+
+                        const origRatio = origW / origH;
+                        const targetRatio = targetW / targetH;
+                        let drawW, drawH, dx, dy;
+                        if (origRatio > targetRatio) {
+                            drawH = targetH;
+                            drawW = targetH * origRatio;
+                            dx = (targetW - drawW) / 2;
+                            dy = 0;
+                        } else {
+                            drawW = targetW;
+                            drawH = targetW / origRatio;
+                            dx = 0;
+                            dy = (targetH - drawH) / 2;
+                        }
+                        ctx.drawImage(img, dx, dy, drawW, drawH);
+
+                        const { blob, ext } = await canvasToBlob3x4(canvas);
+                        if (!blob) throw new Error('No se pudo procesar la imagen 896×1200');
+
+                        const slugHint = slugifyText(document.getElementById('catNombre').value || 'categoria') || 'categoria';
+                        const formData = new FormData();
+                        formData.append('file', blob, `cat-${slugHint}.${ext}`);
+                        formData.append('color', `categoria-${slugHint}`);
+
+                        const token = localStorage.getItem('admin_token');
+                        const resp = await fetch(`${API_BASE_URL}/api/admin/upload-image`, {
+                            method: 'POST',
+                            headers: { 'Authorization': `Bearer ${token}` },
+                            body: formData
+                        });
+
+                        if (resp.status === 401) {
+                            localStorage.clear();
+                            alert('Tu sesión ha expirado. Inicia sesión nuevamente.');
+                            window.location.href = 'index.html?expired=true';
+                            return;
+                        }
+
+                        const result = await resp.json();
+                        if (!resp.ok || !result.success) {
+                            throw new Error(result.error || 'Error subiendo a Cloudflare R2');
+                        }
+
+                        currentModalImageUrl = result.url;
+                        const infoLabel = (origW === 896 && origH === 1200)
+                            ? `✓ Medida exacta 896 × 1200 px (${ext.toUpperCase()})`
+                            : `✓ Ajustada de ${origW}×${origH} → 896 × 1200 px (${ext.toUpperCase()})`;
+                        updateModalImagePreviewUI(infoLabel);
+                        showToast('Imagen representativa cargada. Guarda la categoría para aplicar.', 'success');
+                    } catch (err) {
+                        showToast('Error al subir imagen: ' + err.message, 'error');
+                    } finally {
+                        isUploadingCategoryImage = false;
+                        loadingEl.classList.remove('active');
+                    }
+                };
+                img.src = ev.target.result;
+            };
+            reader.readAsDataURL(file);
+        }
+
+        // --- MODAL CREAR / EDITAR ---
+        function openCategoryModal(isEdit = false) {
+            const modal = document.getElementById('categoryModal');
+            document.getElementById('modalTitle').textContent = isEdit ? 'Editar Categoría' : 'Nueva Categoría';
+            document.getElementById('btnSaveCategoryText').textContent = isEdit ? 'Guardar Cambios' : 'Crear Categoría';
+
+            if (!isEdit) {
+                document.getElementById('editCatId').value = '';
+                document.getElementById('catNombre').value = '';
+                document.getElementById('catSlug').value = '';
+                document.getElementById('catIcono').value = '✨';
+                document.getElementById('catModalBadgeEmoji').textContent = '✨';
+                document.getElementById('catDescripcion').value = '';
+                document.getElementById('catOrden').value = categoriesData.length + 1;
+                document.getElementById('catVisible').checked = true;
+                currentModalImageUrl = '';
+                updateModalImagePreviewUI();
+                clearActiveEmoji();
+            }
+
+            modal.classList.add('active');
+            setTimeout(() => document.getElementById('catNombre').focus(), 100);
+        }
+
+        function closeCategoryModal() {
+            if (isUploadingCategoryImage) {
+                showToast('Espera a que termine de subir la imagen.', 'error');
+                return;
+            }
+            document.getElementById('categoryModal').classList.remove('active');
+        }
+
+        function handleBackdropClick(e) {
+            if (e.target.classList.contains('modal-overlay') && !isUploadingCategoryImage) {
+                e.target.classList.remove('active');
+            }
+        }
+
+        function handleNameInput(name) {
+            if (!document.getElementById('editCatId').value) {
+                document.getElementById('catSlug').value = slugifyText(name);
+            }
+        }
+
+        function selectEmoji(emoji) {
+            document.getElementById('catIcono').value = emoji;
+            syncActiveEmoji(emoji);
+        }
+
+        function syncActiveEmoji(val) {
+            const clean = (val || '').trim() || '✨';
+            document.getElementById('catModalBadgeEmoji').textContent = clean;
+            document.querySelectorAll('.emoji-pill').forEach(btn => {
+                btn.classList.toggle('active', Boolean(clean && btn.textContent.trim().startsWith(clean)));
+            });
+        }
+
+        function clearActiveEmoji() {
+            document.querySelectorAll('.emoji-pill').forEach(b => b.classList.remove('active'));
+        }
+
+        function editCategory(id) {
+            const cat = categoriesData.find(c => c.id === id);
+            if (!cat) return;
+
+            document.getElementById('editCatId').value = cat.id;
+            document.getElementById('catNombre').value = cat.nombre || '';
+            document.getElementById('catSlug').value = cat.slug || '';
+            document.getElementById('catIcono').value = cat.icono || '✨';
+            document.getElementById('catDescripcion').value = cat.descripcion || '';
+            document.getElementById('catOrden').value = cat.orden || 1;
+            document.getElementById('catVisible').checked = cat.visible !== 0 && cat.visible !== false;
+            currentModalImageUrl = (cat.imagen_url || '').trim();
+            updateModalImagePreviewUI();
+
+            syncActiveEmoji(cat.icono || '✨');
+            openCategoryModal(true);
+        }
+
+        async function handleSaveCategory(e) {
+            e.preventDefault();
+            if (isUploadingCategoryImage) {
+                showToast('Espera a que termine de subir la imagen antes de guardar.', 'error');
+                return;
+            }
+
+            const editId = document.getElementById('editCatId').value;
+            const nombre = document.getElementById('catNombre').value.trim();
+            const slug = document.getElementById('catSlug').value.trim() || slugifyText(nombre);
+            const icono = document.getElementById('catIcono').value.trim() || '✨';
+            const imagen_url = currentModalImageUrl || '';
+            const descripcion = document.getElementById('catDescripcion').value.trim();
+            const orden = parseInt(document.getElementById('catOrden').value, 10) || 1;
+            const visible = document.getElementById('catVisible').checked ? 1 : 0;
+
+            if (!nombre) return showToast('Ingresa un nombre para la categoría', 'error');
+
+            const endpoint = editId ? `/api/admin/categories/${editId}` : '/api/admin/categories';
+            const method = editId ? 'PUT' : 'POST';
+            const btnSave = document.getElementById('btnSaveCategory');
+            btnSave.disabled = true;
+
+            try {
+                const res = await adminFetch(endpoint, {
+                    method,
+                    body: JSON.stringify({ nombre, slug, icono, imagen_url, descripcion, orden, visible })
+                });
+                if (!res) return;
+                const json = await res.json();
+                if (json.success) {
+                    showToast(editId ? 'Categoría actualizada exitosamente' : 'Categoría creada con éxito');
+                    closeCategoryModal();
+                    await loadCategories();
+                } else {
+                    showToast(json.error || 'Error al guardar categoría', 'error');
+                }
+            } catch (err) {
+                showToast('Error de red al guardar categoría', 'error');
+            } finally {
+                btnSave.disabled = false;
+            }
+        }
+
+        function promptDeleteCategory(id) {
+            const cat = categoriesData.find(c => c.id === id);
+            if (!cat) return;
+            categoryToDeleteId = id;
+            const count = cat.productos_count || 0;
+            document.getElementById('deleteMessage').innerHTML = `¿Estás seguro de que deseas eliminar la categoría <strong>"${escapeHtml(cat.icono || '✨')} ${escapeHtml(cat.nombre)}"</strong>?`;
+            document.getElementById('deleteWarningBox').style.display = count > 0 ? 'block' : 'none';
+            const reassignGroup = document.getElementById('reassignGroup');
+            const reassignSelect = document.getElementById('reassignSelect');
+            if (count > 0 && categoriesData.length > 1) {
+                reassignGroup.style.display = 'flex';
+                reassignSelect.innerHTML = '<option value="">-- Dejar sin reasignar --</option>' +
+                    categoriesData.filter(c => c.id !== id).map(c => `<option value="${c.id}">${escapeHtml(c.icono || '✨')} ${escapeHtml(c.nombre)}</option>`).join('');
+            } else {
+                reassignGroup.style.display = 'none';
+                reassignSelect.value = '';
+            }
+            document.getElementById('deleteModal').classList.add('active');
+        }
+
+        function closeDeleteModal() {
+            categoryToDeleteId = null;
+            document.getElementById('deleteModal').classList.remove('active');
+        }
+
+        async function confirmDeleteCategory() {
+            if (!categoryToDeleteId) return;
+            const reassignTo = document.getElementById('reassignSelect').value;
+            const qs = reassignTo ? `?reassign_to=${encodeURIComponent(reassignTo)}` : '';
+            try {
+                const res = await adminFetch(`/api/admin/categories/${categoryToDeleteId}${qs}`, { method: 'DELETE' });
+                if (!res) return;
+                const json = await res.json();
+                if (json.success) {
+                    showToast('Categoría eliminada correctamente');
+                    closeDeleteModal();
+                    await loadCategories();
+                } else {
+                    showToast(json.error || 'Error al eliminar categoría', 'error');
+                }
+            } catch (err) {
+                showToast('Error de red al eliminar categoría', 'error');
+            }
+        }
+    </script>
+</body>
+</html>

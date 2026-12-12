@@ -12,6 +12,7 @@
         href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400..900;1,400..900&family=Plus+Jakarta+Sans:ital,wght@0,200..800;1,200..800&display=swap"
         rel="stylesheet">
     <link rel="stylesheet" href="../pagination.css">
+    <script src="layout.js"></script>
 
     <style>
         /* --- STUDIO PIXEL TOKENS --- */
@@ -1344,15 +1345,22 @@
             jeans: ["34", "36", "38", "40", "42", "44", "46", "48", "50"]
         };
 
-        const API_BASE_URL = (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')
+        var API_BASE_URL = window.API_BASE_URL || ((window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')
             ? 'http://localhost:8788'
-            : 'https://api.poppyjeans.cl';
+            : 'https://api.poppyjeans.cl');
         const variantsWrapper = document.getElementById('variantsWrapper');
         const productForm = document.getElementById('productForm');
         const globalStockInput = document.getElementById('prodStock');
 
         let CATEGORIAS_MAP = {};
         let CATEGORIAS_LIST = [];
+        let SIZE_CATEGORIES_LIST = [
+            { id: 1, codigo: 'letras', nombre: 'Letras (Tops, Calzas, Conjuntos y Enteritos)', descripcion: 'Tallas estándar en letras y combinadas', tallas: tallasNormal.letras, es_talla_unica: 0 },
+            { id: 2, codigo: 'pantalon', nombre: 'Pantalón & Jeans Numérico (34 al 50)', descripcion: 'Numeración chilena estándar para jeans y pantalones', tallas: tallasNormal.pantalon, es_talla_unica: 0 },
+            { id: 3, codigo: 'sosten', nombre: 'Copa de Sostén & Corsetería', descripcion: 'Tallas con contorno y copa', tallas: tallasNormal.sosten, es_talla_unica: 0 },
+            { id: 4, codigo: 'unica', nombre: 'Talla Única (Compra Directa)', descripcion: 'Sin selección obligatoria de talla', tallas: tallasNormal.unica, es_talla_unica: 1 }
+        ];
+        let CURRENT_PRODUCT_SIZE_CATEGORY_ID = null;
         let editingProductId = null;
         let productVariants = [];
         let variantIdCounter = 0;
@@ -1404,8 +1412,8 @@
                 adminOnlyNav.style.display = 'none';
             }
 
-            // Inicializar categorías
-            await loadCategorias();
+            // Inicializar categorías y grupos de tallas dinámicos
+            await Promise.all([loadCategorias(), loadSizeCategories()]);
 
             // Configurar selección de categorías
             document.getElementById('prodCategorias').addEventListener('click', (e) => {
@@ -1443,39 +1451,54 @@
                 const result = await response.json();
                 if (!result.success || !Array.isArray(result.data)) throw new Error(result.error || 'sin data');
                 CATEGORIAS_LIST = result.data;
-                if (!CATEGORIAS_LIST.some(c => Number(c.id) === 6 || (c.nombre && c.nombre.toLowerCase() === 'poleras'))) {
-                    CATEGORIAS_LIST.push({ id: 6, nombre: 'Poleras', slug: 'poleras' });
-                }
-                if (!CATEGORIAS_LIST.some(c => Number(c.id) === 7 || (c.nombre && c.nombre.toLowerCase() === 'bodys'))) {
-                    CATEGORIAS_LIST.push({ id: 7, nombre: 'Bodys', slug: 'bodys' });
-                }
-                if (!CATEGORIAS_LIST.some(c => Number(c.id) === 8 || (c.nombre && c.nombre.toLowerCase() === 'men'))) {
-                    CATEGORIAS_LIST.push({ id: 8, nombre: 'MEN', slug: 'men' });
-                }
                 CATEGORIAS_MAP = {};
                 CATEGORIAS_LIST.forEach(c => { CATEGORIAS_MAP[Number(c.id)] = c.nombre; });
                 renderCategoriaPills();
             } catch (e) {
                 console.error('No se pudo cargar categorías dinámicas, usando fallback estático:', e);
                 CATEGORIAS_LIST = [
-                    { id: 1, nombre: 'Calza' },
-                    { id: 2, nombre: 'Jeans' },
-                    { id: 3, nombre: 'Conjunto' },
-                    { id: 4, nombre: 'Enterito' },
-                    { id: 5, nombre: 'Pantalones' },
-                    { id: 6, nombre: 'Poleras' },
-                    { id: 7, nombre: 'Bodys' },
-                    { id: 8, nombre: 'MEN' }
+                    { id: 2, nombre: 'Jeans', icono: '👖' },
+                    { id: 1, nombre: 'Calza', icono: '🧘‍♀️' },
+                    { id: 3, nombre: 'Conjunto', icono: '✨' },
+                    { id: 4, nombre: 'Enterito', icono: '👗' },
+                    { id: 5, nombre: 'Pantalones', icono: '👖' },
+                    { id: 6, nombre: 'Poleras', icono: '👚' },
+                    { id: 7, nombre: 'Bodys', icono: '🩱' },
+                    { id: 8, nombre: 'MEN', icono: '👔' }
                 ];
                 CATEGORIAS_LIST.forEach(c => { CATEGORIAS_MAP[c.id] = c.nombre; });
                 renderCategoriaPills();
             }
         }
 
+        async function loadSizeCategories() {
+            try {
+                const response = await adminFetch('/api/admin/size-categories');
+                if (!response || !response.ok) return;
+                const result = await response.json();
+                if (result && result.success && Array.isArray(result.data) && result.data.length > 0) {
+                    SIZE_CATEGORIES_LIST = result.data;
+                }
+            } catch (e) {
+                console.warn('Usando grupos de tallas predeterminados:', e);
+            }
+        }
+
+        function escapeProdHtml(str) {
+            if (str === null || str === undefined) return '';
+            return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+        }
+
         function renderCategoriaPills() {
             const prodBox = document.getElementById('prodCategorias');
-            if (prodBox) prodBox.innerHTML = CATEGORIAS_LIST.map(c =>
-                `<button type="button" class="cat-pill" data-id="${c.id}">${c.nombre}</button>`).join('');
+            if (!prodBox) return;
+            const pillsHtml = CATEGORIAS_LIST.map(c => {
+                const thumbHtml = (c.imagen_url && String(c.imagen_url).trim())
+                    ? `<img src="${escapeProdHtml(c.imagen_url)}" alt="" style="width:16px;height:20px;object-fit:cover;border-radius:3px;vertical-align:middle;margin-right:4px;">`
+                    : (c.icono ? `<span style="margin-right:3px;">${escapeProdHtml(c.icono)}</span>` : '');
+                return `<button type="button" class="cat-pill" data-id="${c.id}" style="display:inline-flex;align-items:center;">${thumbHtml}${escapeProdHtml(c.nombre)}</button>`;
+            }).join('');
+            prodBox.innerHTML = pillsHtml + `<a href="categorias.html" target="_blank" style="display:inline-flex;align-items:center;gap:3px;padding:0.4rem 0.75rem;border-radius:50px;border:1px dashed var(--teal-studio);color:var(--teal-studio);font-size:0.75rem;font-weight:700;text-decoration:none;">⚙️ Categorías</a>`;
         }
 
         function getCategoriaIds() {
@@ -1614,9 +1637,61 @@
             }).join('');
         }
 
+        function findSizeCategoryByTypeOrId(typeOrId) {
+            if (!typeOrId && typeOrId !== 0) return SIZE_CATEGORIES_LIST[0] || null;
+            const s = String(typeOrId).toLowerCase().trim();
+            return SIZE_CATEGORIES_LIST.find(c => String(c.id) === s || (c.codigo && c.codigo.toLowerCase() === s))
+                || (s === 'unica' ? SIZE_CATEGORIES_LIST.find(c => c.es_talla_unica == 1) : null)
+                || SIZE_CATEGORIES_LIST[0]
+                || null;
+        }
+
+        function renderDynamicSizeOptions(vId, typeOrId, parsedTallas) {
+            const sc = findSizeCategoryByTypeOrId(typeOrId);
+            if (sc && (sc.es_talla_unica == 1 || sc.es_talla_unica === true)) {
+                let stockVal = 0;
+                if (parsedTallas && Array.isArray(parsedTallas)) {
+                    const found = parsedTallas.find(item => ['Única', 'Unica', 'Talla Única', 'Talla Unica', 'Estándar', 'Sin Talla'].includes(item.size));
+                    if (found && found.stock !== undefined) stockVal = found.stock;
+                    else if (parsedTallas.length === 1 && parsedTallas[0].stock !== undefined) stockVal = parsedTallas[0].stock;
+                }
+                const labelSize = (sc.tallas && sc.tallas[0]) ? sc.tallas[0] : 'Única';
+                return `
+                <div class="size-item-row active-size" style="grid-column: 1 / -1; background: var(--teal-claro); border: 2px dashed var(--teal-studio); border-radius: 10px; padding: 1.1rem 1.3rem; display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap;">
+                    <div style="flex: 1; min-width: 220px;">
+                        <div style="font-weight: 700; color: var(--teal-studio); font-size: 0.92rem;">⚡ ${escapeProdHtml(sc.nombre)}</div>
+                        <p style="font-size: 0.78rem; color: #5f5251; margin: 3px 0 0 0;">${escapeProdHtml(sc.descripcion || 'Compra directa sin selección obligatoria de talla.')}</p>
+                    </div>
+                    <div style="display: flex; align-items: center; gap: 0.6rem;">
+                        <span style="font-size: 0.82rem; font-weight: 700; color: var(--teal-studio);">Unidades:</span>
+                        <input type="checkbox" class="size-checkbox" data-component="normal" data-size="${escapeProdHtml(labelSize)}" value="${escapeProdHtml(labelSize)}" checked style="display: none;">
+                        <input type="number" class="size-stock" data-component="normal" data-size="${escapeProdHtml(labelSize)}" value="${stockVal}" min="0" oninput="calculateTotalStock()" style="width: 96px; padding: 0.5rem; font-size: 1.05rem; font-weight: 700; text-align: center; border: 2px solid var(--teal-studio); border-radius: 6px; background: #fff;">
+                    </div>
+                </div>`;
+            }
+
+            const baseSizes = (sc && Array.isArray(sc.tallas)) ? [...sc.tallas] : [...tallasNormal.letras];
+            // Preservar tallas guardadas en variantes antiguas aunque no estén en el grupo actual
+            if (Array.isArray(parsedTallas)) {
+                parsedTallas.forEach(item => {
+                    if (item && item.size && !baseSizes.includes(item.size)) {
+                        baseSizes.push(item.size);
+                    }
+                });
+            }
+            return renderSizeCheckboxes('normal', baseSizes, parsedTallas);
+        }
+
         window.changeVariantSizeType = (vId, type, btnElem) => {
             const container = document.getElementById(`sizeOptions_${vId}`);
-            container.innerHTML = renderSizeCheckboxes('normal', tallasNormal[type], null);
+            if (!container) return;
+            // Conservar stocks de tallas comunes al cambiar de grupo si coinciden
+            const currentSaved = [];
+            container.querySelectorAll('.size-checkbox:checked').forEach(cb => {
+                const stInp = container.querySelector(`.size-stock[data-size="${cb.value}"]`);
+                if (stInp) currentSaved.push({ size: cb.value, stock: parseInt(stInp.value, 10) || 0 });
+            });
+            container.innerHTML = renderDynamicSizeOptions(vId, type, currentSaved);
             container.dataset.sizeType = type;
 
             if (btnElem) {
@@ -2265,26 +2340,35 @@
                 `;
 
             } else {
-                let initType = (variantData && variantData.tipo_talla) ? variantData.tipo_talla : 'letras';
-                if (!variantData || !variantData.tipo_talla) {
-                    if (parsedTallas && Array.isArray(parsedTallas) && parsedTallas.length > 0) {
-                        const firstSize = parsedTallas[0].size;
-                        if (tallasNormal.pantalon.includes(firstSize)) initType = 'pantalon';
-                        else if (tallasNormal.unica.includes(firstSize)) initType = 'unica';
-                        else if (tallasNormal.sosten.includes(firstSize)) initType = 'sosten';
-                        else initType = 'letras';
+                let resolvedSc = null;
+                if (variantData && variantData.tipo_talla) {
+                    resolvedSc = findSizeCategoryByTypeOrId(variantData.tipo_talla);
+                }
+                if (!resolvedSc && CURRENT_PRODUCT_SIZE_CATEGORY_ID) {
+                    resolvedSc = SIZE_CATEGORIES_LIST.find(c => Number(c.id) === Number(CURRENT_PRODUCT_SIZE_CATEGORY_ID)) || null;
+                }
+                if ((!variantData || !variantData.tipo_talla) && parsedTallas && Array.isArray(parsedTallas) && parsedTallas.length > 0) {
+                    const firstSize = String(parsedTallas[0].size || '').trim().toLowerCase();
+                    if (['única', 'unica', 'talla única', 'talla unica', 'estándar', 'sin talla'].includes(firstSize)) {
+                        resolvedSc = SIZE_CATEGORIES_LIST.find(c => c.es_talla_unica == 1) || resolvedSc;
+                    } else {
+                        const bySize = SIZE_CATEGORIES_LIST.find(c => Array.isArray(c.tallas) && c.tallas.some(t => t.toLowerCase() === firstSize));
+                        if (bySize) resolvedSc = bySize;
                     }
                 }
+                if (!resolvedSc) resolvedSc = SIZE_CATEGORIES_LIST[0];
+                const initType = resolvedSc ? resolvedSc.id : 'letras';
+
+                const dynamicPills = SIZE_CATEGORIES_LIST.map(sc =>
+                    `<button type="button" class="type-pill ${String(sc.id) === String(initType) ? 'active' : ''}" onclick="changeVariantSizeType(${vId}, '${sc.id}', this)">${sc.es_talla_unica == 1 ? '⚡ ' : ''}${escapeProdHtml(sc.nombre)}</button>`
+                ).join('') + `<a href="tallas.html" target="_blank" class="type-pill" style="text-decoration:none; color:var(--teal-studio); border-style:dashed; display:inline-flex; align-items:center; gap:4px;">⚙️ Administrar Tallas</a>`;
 
                 sizesUI = `
-                    <div class="size-type-selector">
-                        <button type="button" class="type-pill ${initType === 'letras' ? 'active' : ''}" onclick="changeVariantSizeType(${vId}, 'letras', this)">Letras (S-XL / S/M-L/XL)</button>
-                        <button type="button" class="type-pill ${initType === 'pantalon' ? 'active' : ''}" onclick="changeVariantSizeType(${vId}, 'pantalon', this)">Pantalón Numérico (34-50)</button>
-                        <button type="button" class="type-pill ${initType === 'sosten' ? 'active' : ''}" onclick="changeVariantSizeType(${vId}, 'sosten', this)">Copa de Sostén</button>
-                        <button type="button" class="type-pill ${initType === 'unica' ? 'active' : ''}" onclick="changeVariantSizeType(${vId}, 'unica', this)">Talla Única</button>
+                    <div class="size-type-selector" style="flex-wrap: wrap;">
+                        ${dynamicPills}
                     </div>
                     <div id="sizeOptions_${vId}" data-size-type="${initType}" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 1rem;">
-                        ${renderSizeCheckboxes('normal', tallasNormal[initType], parsedTallas)}
+                        ${renderDynamicSizeOptions(vId, initType, parsedTallas)}
                     </div>`;
             }
 
@@ -2560,6 +2644,7 @@
 
             variantsWrapper.innerHTML = '';
             productVariants = [];
+            CURRENT_PRODUCT_SIZE_CATEGORY_ID = null;
 
             if (id) {
                 editingProductId = parseInt(id);
@@ -2592,6 +2677,7 @@
                 }
 
                 const p = result.data;
+                CURRENT_PRODUCT_SIZE_CATEGORY_ID = p.size_category_id || null;
 
                 if (isDuplicate) {
                     document.getElementById('prodVisible').checked = false;
@@ -2771,6 +2857,7 @@
                 precio_normal: parseFloat(document.getElementById('prodPrecio').value),
                 stock: cleanVariants.reduce((sum, v) => sum + v.stock, 0),
                 categorias_ids: getCategoriaIds(),
+                size_category_id: (!isKit && cleanVariants.length > 0 && !isNaN(parseInt(cleanVariants[0].tipo_talla, 10))) ? parseInt(cleanVariants[0].tipo_talla, 10) : null,
                 es_kit: isKit ? 1 : 0,
                 is_pack: document.getElementById('isPack').checked ? 1 : 0,
                 bestseller: document.getElementById('prodBestseller').checked ? 1 : 0,

@@ -45,6 +45,175 @@ function serializeCategorias(ids) {
   return JSON.stringify(ids.map(Number).filter(Boolean));
 }
 
+function slugifyCategory(text) {
+  return String(text || '')
+    .trim()
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+}
+
+function parseTallasArray(raw) {
+  if (!raw) return [];
+  if (Array.isArray(raw)) return raw.map(s => String(s || '').trim()).filter(Boolean);
+  try {
+    const p = JSON.parse(String(raw));
+    if (Array.isArray(p)) return p.map(s => String(s || '').trim()).filter(Boolean);
+  } catch (_) { }
+  return String(raw).split(',').map(s => s.trim()).filter(Boolean);
+}
+
+// ============================================================================
+// HELPER: Migración idempotente de columnas extendidas en Categories
+// Añade orden, icono (emoji), imagen_url (foto representativa), descripcion y visible
+// ============================================================================
+async function ensureCategoryColumns(env) {
+  const { results: cols } = await env.DB.prepare("PRAGMA table_info(Categories)").all();
+  const names = new Set((cols || []).map(c => c.name));
+  const needsMigration = !names.has('orden') || !names.has('icono') || !names.has('imagen_url') || !names.has('descripcion') || !names.has('visible');
+
+  if (!needsMigration) return;
+
+  // Asegurar categorías históricas de PoppyJeans antes de migrar por primera vez
+  const { results: existingCats } = await env.DB.prepare("SELECT id, nombre, slug FROM Categories").all();
+  if (existingCats) {
+    if (!existingCats.some(c => Number(c.id) === 6 || (c.slug && c.slug.toLowerCase() === 'poleras'))) {
+      try { await env.DB.prepare("INSERT INTO Categories (id, nombre, slug) VALUES (6, 'Poleras', 'poleras')").run(); } catch (_) { }
+    }
+    if (!existingCats.some(c => Number(c.id) === 7 || (c.slug && c.slug.toLowerCase() === 'bodys'))) {
+      try { await env.DB.prepare("INSERT INTO Categories (id, nombre, slug) VALUES (7, 'Bodys', 'bodys')").run(); } catch (_) { }
+    }
+    if (!existingCats.some(c => Number(c.id) === 8 || (c.slug && c.slug.toLowerCase() === 'men'))) {
+      try { await env.DB.prepare("INSERT INTO Categories (id, nombre, slug) VALUES (8, 'MEN', 'men')").run(); } catch (_) { }
+    }
+  }
+
+  const alters = [];
+  if (!names.has('orden')) alters.push(env.DB.prepare("ALTER TABLE Categories ADD COLUMN orden INTEGER DEFAULT 0"));
+  if (!names.has('icono')) alters.push(env.DB.prepare("ALTER TABLE Categories ADD COLUMN icono TEXT DEFAULT '✨'"));
+  if (!names.has('imagen_url')) alters.push(env.DB.prepare("ALTER TABLE Categories ADD COLUMN imagen_url TEXT DEFAULT ''"));
+  if (!names.has('descripcion')) alters.push(env.DB.prepare("ALTER TABLE Categories ADD COLUMN descripcion TEXT DEFAULT ''"));
+  if (!names.has('visible')) alters.push(env.DB.prepare("ALTER TABLE Categories ADD COLUMN visible INTEGER DEFAULT 1"));
+  if (alters.length > 0) await env.DB.batch(alters);
+
+  // Asignar iconos y orden inicial curado para las categorías existentes de PoppyJeans
+  const curatedDefaults = {
+    'jeans': { icono: '👖', orden: 1, desc: 'Denim premium de calce perfecto y tiro favorecedor' },
+    'calza': { icono: '🧘‍♀️', orden: 2, desc: 'Calzas moldeadoras de alta compresión y confort diario' },
+    'calzas': { icono: '🧘‍♀️', orden: 2, desc: 'Calzas moldeadoras de alta compresión y confort diario' },
+    'conjunto': { icono: '✨', orden: 3, desc: 'Sets coordinados versátiles con estilo exclusivo' },
+    'conjuntos': { icono: '✨', orden: 3, desc: 'Sets coordinados versátiles con estilo exclusivo' },
+    'enterito': { icono: '👗', orden: 4, desc: 'Enteritos estilizados de una sola pieza' },
+    'enteritos': { icono: '👗', orden: 4, desc: 'Enteritos estilizados de una sola pieza' },
+    'pantalones': { icono: '👖', orden: 5, desc: 'Pantalones de corte sastre, flare y palazzo' },
+    'poleras': { icono: '👚', orden: 6, desc: 'Tops, blusas y poleras para combinar tu look' },
+    'bodys': { icono: '🩱', orden: 7, desc: 'Bodys ajustados que realzan la silueta' },
+    'men': { icono: '👔', orden: 8, desc: 'Línea masculina de denim y vestuario Poppy Jeans' }
+  };
+
+  const { results: allNow } = await env.DB.prepare("SELECT * FROM Categories ORDER BY id ASC").all();
+  const seedUpdates = [];
+  (allNow || []).forEach((cat, idx) => {
+    const key = (cat.slug || cat.nombre || '').toLowerCase().trim();
+    const preset = curatedDefaults[key];
+    const nextOrden = (cat.orden && cat.orden > 0) ? cat.orden : (preset ? preset.orden : idx + 1);
+    const nextIcono = (cat.icono && cat.icono !== '✨') ? cat.icono : (preset ? preset.icono : '✨');
+    const nextDesc = (cat.descripcion && cat.descripcion.trim()) ? cat.descripcion : (preset ? preset.desc : '');
+    seedUpdates.push(
+      env.DB.prepare("UPDATE Categories SET orden = ?, icono = ?, descripcion = ?, visible = COALESCE(visible, 1), imagen_url = COALESCE(imagen_url, '') WHERE id = ?")
+        .bind(nextOrden, nextIcono, nextDesc, cat.id)
+    );
+  });
+  if (seedUpdates.length > 0) {
+    try { await env.DB.batch(seedUpdates); } catch (_) { }
+  }
+}
+
+// ============================================================================
+// HELPER: Migración idempotente de SizeCategories (Grupos de Tallas PoppyJeans)
+// ============================================================================
+async function ensureSizeCategoriesTable(env) {
+  await env.DB.prepare(`
+    CREATE TABLE IF NOT EXISTS SizeCategories (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      codigo TEXT,
+      nombre TEXT NOT NULL UNIQUE,
+      descripcion TEXT DEFAULT '',
+      tallas TEXT NOT NULL DEFAULT '[]',
+      es_talla_unica INTEGER DEFAULT 0,
+      orden INTEGER DEFAULT 0,
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+    )
+  `).run();
+
+  const { results: pCols } = await env.DB.prepare("PRAGMA table_info(Products)").all();
+  const pNames = new Set((pCols || []).map(c => c.name));
+  if (!pNames.has('size_category_id')) {
+    try { await env.DB.prepare("ALTER TABLE Products ADD COLUMN size_category_id INTEGER").run(); } catch (_) { }
+  }
+
+  const { results: pvCols } = await env.DB.prepare("PRAGMA table_info(ProductVariants)").all();
+  const pvNames = new Set((pvCols || []).map(c => c.name));
+  if (!pvNames.has('tipo_talla')) {
+    try { await env.DB.prepare("ALTER TABLE ProductVariants ADD COLUMN tipo_talla TEXT").run(); } catch (_) { }
+  }
+
+  const countRow = await env.DB.prepare("SELECT COUNT(*) as c FROM SizeCategories").first();
+  if (countRow && countRow.c === 0) {
+    const seededFlag = await env.DB.prepare("SELECT value FROM Config WHERE key = 'sizeCategoriesSeeded'").first().catch(() => null);
+    if (!seededFlag) {
+      await env.DB.batch([
+        env.DB.prepare(
+          "INSERT INTO SizeCategories (codigo, nombre, descripcion, tallas, es_talla_unica, orden) VALUES (?, ?, ?, ?, ?, ?)"
+        ).bind(
+          'letras',
+          'Letras (Tops, Calzas, Conjuntos y Enteritos)',
+          'Tallas estándar en letras y combinadas para poleras, bodys, calzas, conjuntos y enteritos',
+          JSON.stringify(["S", "M", "L", "XL", "S/M", "M/L", "L/XL"]),
+          0,
+          1
+        ),
+        env.DB.prepare(
+          "INSERT INTO SizeCategories (codigo, nombre, descripcion, tallas, es_talla_unica, orden) VALUES (?, ?, ?, ?, ?, ?)"
+        ).bind(
+          'pantalon',
+          'Pantalón & Jeans Numérico (34 al 50)',
+          'Numeración chilena estándar para jeans, denim premium y pantalones',
+          JSON.stringify(["34", "36", "38", "40", "42", "44", "46", "48", "50"]),
+          0,
+          2
+        ),
+        env.DB.prepare(
+          "INSERT INTO SizeCategories (codigo, nombre, descripcion, tallas, es_talla_unica, orden) VALUES (?, ?, ?, ?, ?, ?)"
+        ).bind(
+          'sosten',
+          'Copa de Sostén & Corsetería',
+          'Tallas con contorno y copa para tops estructurados, corsets y lencería',
+          JSON.stringify(["32B", "34B", "36B", "38B", "40B", "32C", "34C", "36C", "38C", "40C", "32D", "34D", "36D", "38D", "40D"]),
+          0,
+          3
+        ),
+        env.DB.prepare(
+          "INSERT INTO SizeCategories (codigo, nombre, descripcion, tallas, es_talla_unica, orden) VALUES (?, ?, ?, ?, ?, ?)"
+        ).bind(
+          'unica',
+          'Talla Única (Compra Directa)',
+          'Prendas elasticadas universales o accesorios sin selección obligatoria de talla',
+          JSON.stringify(["Única"]),
+          1,
+          4
+        )
+      ]);
+      try {
+        await env.DB.prepare(`CREATE TABLE IF NOT EXISTS Config (key TEXT PRIMARY KEY, value TEXT, updated_at DATETIME DEFAULT CURRENT_TIMESTAMP)`).run();
+        await env.DB.prepare(`INSERT OR IGNORE INTO Config (key, value, updated_at) VALUES ('sizeCategoriesSeeded', '1', CURRENT_TIMESTAMP)`).run();
+      } catch (_) { }
+    }
+  }
+}
+
 // Resuelve el desfase UTC de Chile (UTC-4) para consultas SQL en SQLite.
 // Convierte fechas YYYY-MM-DD locales a strings YYYY-MM-DD HH:MM:SS en UTC.
 function getUtcBounds(fromStr, toStr) {
@@ -1485,24 +1654,52 @@ export default {
 
     if (url.pathname === "/api/categories" && request.method === "GET") {
       try {
-        let { results } = await env.DB.prepare("SELECT * FROM Categories").all();
-        if (results) {
-          if (!results.some(c => Number(c.id) === 6 || (c.slug && c.slug.toLowerCase() === 'poleras'))) {
-            try { await env.DB.prepare("INSERT INTO Categories (id, nombre, slug) VALUES (6, 'Poleras', 'poleras')").run(); } catch(e) {}
-          }
-          if (!results.some(c => Number(c.id) === 7 || (c.slug && c.slug.toLowerCase() === 'bodys'))) {
-            try { await env.DB.prepare("INSERT INTO Categories (id, nombre, slug) VALUES (7, 'Bodys', 'bodys')").run(); } catch(e) {}
-          }
-          if (!results.some(c => Number(c.id) === 8 || (c.slug && c.slug.toLowerCase() === 'men'))) {
-            try { await env.DB.prepare("INSERT INTO Categories (id, nombre, slug) VALUES (8, 'MEN', 'men') ON CONFLICT(id) DO UPDATE SET nombre = 'MEN', slug = 'men'").run(); } catch(e) {}
-          }
-          const res2 = await env.DB.prepare("SELECT * FROM Categories").all();
-          results = res2.results;
-        }
-        return Response.json({ success: true, data: results }, {
-          headers: { ...corsHeaders, "Cache-Control": "public, max-age=300, s-maxage=600, stale-while-revalidate=1200" }
+        await ensureCategoryColumns(env);
+        const { results } = await env.DB.prepare(`
+          SELECT c.*,
+            (SELECT COUNT(*) FROM Products p
+             WHERE (p.categoria_id = c.id
+                    OR p.categorias_ids LIKE '%"' || c.id || '"%'
+                    OR p.categorias_ids LIKE '%[' || c.id || ']%'
+                    OR p.categorias_ids LIKE '%,' || c.id || ',%'
+                    OR p.categorias_ids LIKE '%[' || c.id || ',%'
+                    OR p.categorias_ids LIKE '%,' || c.id || ']%'
+                    OR p.categorias_ids = CAST(c.id AS TEXT))
+             AND COALESCE(p.visible, 1) = 1
+             AND (p.is_pack = 0 OR p.is_pack IS NULL)) AS productos_count
+          FROM Categories c
+          WHERE COALESCE(c.visible, 1) = 1
+          ORDER BY COALESCE(c.orden, 999) ASC, c.id ASC
+        `).all();
+        return Response.json({ success: true, data: results, categories: results }, {
+          headers: { ...corsHeaders, "Cache-Control": "no-cache" }
         });
-      } catch (error) { return Response.json({ success: false, error: error.message }, { status: 500, headers: corsHeaders }); }
+      } catch (error) {
+        try {
+          const { results } = await env.DB.prepare("SELECT * FROM Categories").all();
+          return Response.json({ success: true, data: results, categories: results }, { headers: corsHeaders });
+        } catch (e) {
+          return Response.json({ success: false, error: error.message }, { status: 500, headers: corsHeaders });
+        }
+      }
+    }
+
+    if (url.pathname === "/api/size-categories" && request.method === "GET") {
+      try {
+        await ensureSizeCategoriesTable(env);
+        const { results } = await env.DB.prepare(
+          "SELECT * FROM SizeCategories ORDER BY COALESCE(orden, 999) ASC, id ASC"
+        ).all();
+        const data = (results || []).map(r => ({
+          ...r,
+          tallas: parseTallasArray(r.tallas)
+        }));
+        return Response.json({ success: true, data }, {
+          headers: { ...corsHeaders, "Cache-Control": "no-cache" }
+        });
+      } catch (error) {
+        return Response.json({ success: false, error: error.message }, { status: 500, headers: corsHeaders });
+      }
     }
 
     // ── GET /api/home-categories (Público) ─────────────────────────────────────
@@ -1978,24 +2175,376 @@ export default {
         } catch (error) { return Response.json({ success: false, error: error.message }, { status: 500, headers: corsHeaders }); }
       }
 
+      // ---- CATEGORÍAS (ADMIN CRUD, IMAGEN REPRESENTATIVA, EMOJI & REORDER) ----
       if (url.pathname === "/api/admin/categories" && request.method === "GET") {
         try {
-          let { results } = await env.DB.prepare("SELECT * FROM Categories").all();
-          if (results) {
-            if (!results.some(c => Number(c.id) === 6 || (c.slug && c.slug.toLowerCase() === 'poleras'))) {
-              try { await env.DB.prepare("INSERT INTO Categories (id, nombre, slug) VALUES (6, 'Poleras', 'poleras')").run(); } catch(e) {}
-            }
-            if (!results.some(c => Number(c.id) === 7 || (c.slug && c.slug.toLowerCase() === 'bodys'))) {
-              try { await env.DB.prepare("INSERT INTO Categories (id, nombre, slug) VALUES (7, 'Bodys', 'bodys')").run(); } catch(e) {}
-            }
-            if (!results.some(c => Number(c.id) === 8 || (c.slug && c.slug.toLowerCase() === 'men'))) {
-              try { await env.DB.prepare("INSERT INTO Categories (id, nombre, slug) VALUES (8, 'MEN', 'men') ON CONFLICT(id) DO UPDATE SET nombre = 'MEN', slug = 'men'").run(); } catch(e) {}
-            }
-            const res2 = await env.DB.prepare("SELECT * FROM Categories").all();
-            results = res2.results;
-          }
-          return Response.json({ success: true, data: results }, { headers: corsHeaders });
+          await ensureCategoryColumns(env);
+          const { results } = await env.DB.prepare(`
+            SELECT c.*,
+              (SELECT COUNT(*) FROM Products p
+               WHERE (p.categoria_id = c.id
+                      OR p.categorias_ids LIKE '%"' || c.id || '"%'
+                      OR p.categorias_ids LIKE '%[' || c.id || ']%'
+                      OR p.categorias_ids LIKE '%,' || c.id || ',%'
+                      OR p.categorias_ids LIKE '%[' || c.id || ',%'
+                      OR p.categorias_ids LIKE '%,' || c.id || ']%'
+                      OR p.categorias_ids = CAST(c.id AS TEXT))) AS productos_count
+            FROM Categories c
+            ORDER BY COALESCE(c.orden, 999) ASC, c.id ASC
+          `).all();
+          return Response.json({ success: true, data: results, categories: results }, { headers: corsHeaders });
         } catch (error) { return Response.json({ success: false, error: error.message }, { status: 500, headers: corsHeaders }); }
+      }
+
+      if (url.pathname === "/api/admin/categories" && request.method === "POST") {
+        try {
+          await ensureCategoryColumns(env);
+          const body = await request.json();
+          const nombre = (body.nombre || '').trim();
+          if (!nombre) {
+            return Response.json({ success: false, error: "El nombre de la categoría es obligatorio" }, { status: 400, headers: corsHeaders });
+          }
+
+          let slug = (body.slug || '').trim();
+          slug = slug ? slugifyCategory(slug) : slugifyCategory(nombre);
+          if (!slug) {
+            return Response.json({ success: false, error: "El slug no es válido" }, { status: 400, headers: corsHeaders });
+          }
+
+          const existing = await env.DB.prepare("SELECT id FROM Categories WHERE LOWER(nombre) = LOWER(?) OR LOWER(slug) = LOWER(?)").bind(nombre, slug).first();
+          if (existing) {
+            return Response.json({ success: false, error: `Ya existe una categoría con el nombre "${nombre}" o slug "${slug}"` }, { status: 409, headers: corsHeaders });
+          }
+
+          const icono = (body.icono || '✨').trim() || '✨';
+          const imagen_url = typeof body.imagen_url === 'string' ? body.imagen_url.trim() : '';
+          const descripcion = (body.descripcion || '').trim();
+          const visible = (body.visible === 0 || body.visible === false || body.visible === '0') ? 0 : 1;
+
+          let orden = parseInt(body.orden, 10);
+          if (isNaN(orden) || orden <= 0) {
+            const maxRow = await env.DB.prepare("SELECT MAX(orden) as max_o FROM Categories").first();
+            orden = (maxRow?.max_o || 0) + 1;
+          }
+
+          const info = await env.DB.prepare(
+            "INSERT INTO Categories (nombre, slug, orden, icono, imagen_url, descripcion, visible) VALUES (?, ?, ?, ?, ?, ?, ?)"
+          ).bind(nombre, slug, orden, icono, imagen_url, descripcion, visible).run();
+
+          const newId = info.meta?.last_row_id;
+          ctx.waitUntil(logActivity(env, adminName, 'CREAR', 'Categorías', newId, `Categoría creada: "${nombre}" (${slug})`));
+
+          return Response.json({
+            success: true,
+            data: { id: newId, nombre, slug, orden, icono, imagen_url, descripcion, visible, productos_count: 0 }
+          }, { status: 201, headers: corsHeaders });
+        } catch (error) { return Response.json({ success: false, error: error.message }, { status: 500, headers: corsHeaders }); }
+      }
+
+      if (url.pathname === "/api/admin/categories/reorder" && request.method === "POST") {
+        try {
+          await ensureCategoryColumns(env);
+          const body = await request.json();
+          const orderedIds = Array.isArray(body.ordered_ids) ? body.ordered_ids : (Array.isArray(body.order) ? body.order : null);
+          const items = Array.isArray(body.items) ? body.items : null;
+
+          if (orderedIds && orderedIds.length > 0) {
+            const stmts = orderedIds.map((id, index) =>
+              env.DB.prepare("UPDATE Categories SET orden = ? WHERE id = ?").bind(index + 1, id)
+            );
+            await env.DB.batch(stmts);
+          } else if (items && items.length > 0) {
+            const stmts = items.map(item =>
+              env.DB.prepare("UPDATE Categories SET orden = ? WHERE id = ?").bind(item.orden, item.id)
+            );
+            await env.DB.batch(stmts);
+          } else {
+            return Response.json({ success: false, error: "Datos de ordenamiento no proporcionados" }, { status: 400, headers: corsHeaders });
+          }
+
+          ctx.waitUntil(logActivity(env, adminName, 'EDITAR', 'Categorías', 0, "Reordenamiento de categorías en tienda"));
+          return Response.json({ success: true, message: "Orden de categorías actualizado exitosamente" }, { headers: corsHeaders });
+        } catch (error) { return Response.json({ success: false, error: error.message }, { status: 500, headers: corsHeaders }); }
+      }
+
+      const categoryMatch = url.pathname.match(/^\/api\/admin\/categories\/(\d+)$/);
+      if (categoryMatch) {
+        const catId = parseInt(categoryMatch[1], 10);
+        if (request.method === "PUT") {
+          try {
+            await ensureCategoryColumns(env);
+            const currentCat = await env.DB.prepare("SELECT * FROM Categories WHERE id = ?").bind(catId).first();
+            if (!currentCat) {
+              return Response.json({ success: false, error: "Categoría no encontrada" }, { status: 404, headers: corsHeaders });
+            }
+
+            const body = await request.json();
+            const nombre = (body.nombre !== undefined ? String(body.nombre) : currentCat.nombre).trim();
+            if (!nombre) {
+              return Response.json({ success: false, error: "El nombre de la categoría es obligatorio" }, { status: 400, headers: corsHeaders });
+            }
+            let slug = (body.slug !== undefined ? String(body.slug) : currentCat.slug).trim();
+            slug = slug ? slugifyCategory(slug) : slugifyCategory(nombre);
+
+            const duplicate = await env.DB.prepare("SELECT id FROM Categories WHERE (LOWER(nombre) = LOWER(?) OR LOWER(slug) = LOWER(?)) AND id != ?").bind(nombre, slug, catId).first();
+            if (duplicate) {
+              return Response.json({ success: false, error: `Ya existe otra categoría con el nombre "${nombre}" o slug "${slug}"` }, { status: 409, headers: corsHeaders });
+            }
+
+            const icono = (body.icono !== undefined ? String(body.icono) : (currentCat.icono || '✨')).trim() || '✨';
+            const imagen_url = body.imagen_url !== undefined ? String(body.imagen_url || '').trim() : (currentCat.imagen_url || '');
+            const descripcion = (body.descripcion !== undefined ? String(body.descripcion) : (currentCat.descripcion || '')).trim();
+            const orden = body.orden !== undefined ? (parseInt(body.orden, 10) || currentCat.orden || 1) : (currentCat.orden || 1);
+            const visible = body.visible !== undefined ? ((body.visible === 0 || body.visible === false || body.visible === '0') ? 0 : 1) : (currentCat.visible ?? 1);
+
+            await env.DB.prepare(
+              "UPDATE Categories SET nombre = ?, slug = ?, orden = ?, icono = ?, imagen_url = ?, descripcion = ?, visible = ? WHERE id = ?"
+            ).bind(nombre, slug, orden, icono, imagen_url, descripcion, visible, catId).run();
+
+            ctx.waitUntil(logActivity(env, adminName, 'EDITAR', 'Categorías', catId, `Categoría actualizada: "${nombre}"`));
+            return Response.json({
+              success: true,
+              data: { id: catId, nombre, slug, orden, icono, imagen_url, descripcion, visible }
+            }, { headers: corsHeaders });
+          } catch (error) { return Response.json({ success: false, error: error.message }, { status: 500, headers: corsHeaders }); }
+        }
+
+        if (request.method === "DELETE") {
+          try {
+            await ensureCategoryColumns(env);
+            const currentCat = await env.DB.prepare("SELECT * FROM Categories WHERE id = ?").bind(catId).first();
+            if (!currentCat) {
+              return Response.json({ success: false, error: "Categoría no encontrada" }, { status: 404, headers: corsHeaders });
+            }
+
+            const reassignTo = url.searchParams.get('reassign_to');
+            let targetId = null;
+            if (reassignTo) {
+              const targetCat = await env.DB.prepare("SELECT id FROM Categories WHERE id = ?").bind(reassignTo).first();
+              if (targetCat) targetId = targetCat.id;
+            }
+
+            if (targetId) {
+              await env.DB.prepare("UPDATE Products SET categoria_id = ? WHERE categoria_id = ?").bind(targetId, catId).run();
+            } else {
+              await env.DB.prepare("UPDATE Products SET categoria_id = NULL WHERE categoria_id = ?").bind(catId).run();
+            }
+
+            const { results: prodsWithArray } = await env.DB.prepare(
+              "SELECT id, categoria_id, categorias_ids FROM Products WHERE categorias_ids IS NOT NULL AND categorias_ids != ''"
+            ).all();
+            const cleanStmts = [];
+            for (const p of (prodsWithArray || [])) {
+              const parsed = parseCategorias(p.categorias_ids);
+              if (parsed.includes(catId)) {
+                const nextIds = parsed.filter(id => id !== catId);
+                if (targetId && !nextIds.includes(targetId)) nextIds.push(targetId);
+                const nextPrimary = (p.categoria_id && p.categoria_id !== catId) ? p.categoria_id : (nextIds.length > 0 ? nextIds[0] : null);
+                cleanStmts.push(
+                  env.DB.prepare("UPDATE Products SET categorias_ids = ?, categoria_id = ? WHERE id = ?")
+                    .bind(serializeCategorias(nextIds), nextPrimary, p.id)
+                );
+              }
+            }
+            if (cleanStmts.length > 0) await env.DB.batch(cleanStmts);
+
+            await env.DB.prepare("DELETE FROM Categories WHERE id = ?").bind(catId).run();
+            ctx.waitUntil(logActivity(env, adminName, 'ELIMINAR', 'Categorías', catId, `Categoría eliminada: "${currentCat.nombre}"`));
+
+            return Response.json({ success: true, message: "Categoría eliminada correctamente" }, { headers: corsHeaders });
+          } catch (error) { return Response.json({ success: false, error: error.message }, { status: 500, headers: corsHeaders }); }
+        }
+      }
+
+      // ---- CATEGORÍAS DE TALLAS (ADMIN CRUD & REORDER) ----
+      if (url.pathname === "/api/admin/size-categories" && request.method === "GET") {
+        try {
+          await ensureSizeCategoriesTable(env);
+          const { results } = await env.DB.prepare(`
+            SELECT sc.*
+            FROM SizeCategories sc
+            ORDER BY COALESCE(sc.orden, 999) ASC, sc.id ASC
+          `).all();
+
+          const parsedCategories = (results || []).map(r => ({
+            ...r,
+            tallas: parseTallasArray(r.tallas),
+            productos_count: 0
+          }));
+
+          // Calcular conteo real de productos asociados (por size_category_id, tipo_talla o coincidencia de tallas)
+          try {
+            const { results: prodRows } = await env.DB.prepare(`
+              SELECT p.id, p.size_category_id,
+                (SELECT pv.tipo_talla FROM ProductVariants pv WHERE pv.product_id = p.id LIMIT 1) AS sample_tipo,
+                (SELECT pv.tallas FROM ProductVariants pv WHERE pv.product_id = p.id LIMIT 1) AS sample_tallas
+              FROM Products p
+              WHERE COALESCE(p.es_kit, 0) = 0
+            `).all();
+
+            for (const prod of (prodRows || [])) {
+              let matchedSc = null;
+              if (prod.size_category_id) {
+                matchedSc = parsedCategories.find(sc => Number(sc.id) === Number(prod.size_category_id));
+              }
+              if (!matchedSc && prod.sample_tipo) {
+                const st = String(prod.sample_tipo).toLowerCase().trim();
+                matchedSc = parsedCategories.find(sc => String(sc.id) === st || (sc.codigo && sc.codigo.toLowerCase() === st));
+              }
+              if (!matchedSc && prod.sample_tallas) {
+                try {
+                  const arr = JSON.parse(prod.sample_tallas);
+                  if (Array.isArray(arr) && arr.length > 0 && arr[0].size) {
+                    const firstSize = String(arr[0].size).trim().toLowerCase();
+                    if (['única', 'unica', 'talla única', 'talla unica', 'estándar', 'sin talla'].includes(firstSize)) {
+                      matchedSc = parsedCategories.find(sc => sc.es_talla_unica == 1);
+                    }
+                    if (!matchedSc) {
+                      matchedSc = parsedCategories.find(sc => sc.tallas.some(t => t.toLowerCase() === firstSize));
+                    }
+                  }
+                } catch (_) { }
+              }
+              if (matchedSc) matchedSc.productos_count++;
+            }
+          } catch (_) { }
+
+          return Response.json({ success: true, data: parsedCategories }, { headers: corsHeaders });
+        } catch (error) { return Response.json({ success: false, error: error.message }, { status: 500, headers: corsHeaders }); }
+      }
+
+      if (url.pathname === "/api/admin/size-categories" && request.method === "POST") {
+        try {
+          await ensureSizeCategoriesTable(env);
+          const body = await request.json();
+          const nombre = (body.nombre || '').trim();
+          if (!nombre) {
+            return Response.json({ success: false, error: "El nombre del grupo de tallas es obligatorio" }, { status: 400, headers: corsHeaders });
+          }
+
+          const duplicate = await env.DB.prepare("SELECT id FROM SizeCategories WHERE LOWER(nombre) = LOWER(?)").bind(nombre).first();
+          if (duplicate) {
+            return Response.json({ success: false, error: `Ya existe un grupo de tallas llamado "${nombre}"` }, { status: 409, headers: corsHeaders });
+          }
+
+          const codigo = (body.codigo || slugifyCategory(nombre)).slice(0, 40);
+          const descripcion = (body.descripcion || '').trim();
+          const es_talla_unica = (body.es_talla_unica === 1 || body.es_talla_unica === true || body.es_talla_unica === "1") ? 1 : 0;
+
+          let tallasArr = Array.isArray(body.tallas)
+            ? body.tallas.map(t => String(t || '').trim()).filter(Boolean)
+            : parseTallasArray(body.tallas);
+
+          // Eliminar duplicados preservando orden
+          tallasArr = [...new Set(tallasArr)];
+          if (tallasArr.length === 0) {
+            tallasArr = es_talla_unica ? ['Única'] : ['S', 'M', 'L'];
+          }
+
+          let orden = parseInt(body.orden, 10);
+          if (isNaN(orden) || orden <= 0) {
+            const maxRow = await env.DB.prepare("SELECT MAX(orden) as max_o FROM SizeCategories").first();
+            orden = (maxRow?.max_o || 0) + 1;
+          }
+
+          const info = await env.DB.prepare(
+            "INSERT INTO SizeCategories (codigo, nombre, descripcion, tallas, es_talla_unica, orden) VALUES (?, ?, ?, ?, ?, ?)"
+          ).bind(codigo, nombre, descripcion, JSON.stringify(tallasArr), es_talla_unica, orden).run();
+
+          const newId = info.meta?.last_row_id;
+          ctx.waitUntil(logActivity(env, adminName, 'CREAR', 'Tallas', newId, `Grupo de tallas creado: "${nombre}"`));
+
+          return Response.json({
+            success: true,
+            data: { id: newId, codigo, nombre, descripcion, tallas: tallasArr, es_talla_unica, orden, productos_count: 0 }
+          }, { status: 201, headers: corsHeaders });
+        } catch (error) { return Response.json({ success: false, error: error.message }, { status: 500, headers: corsHeaders }); }
+      }
+
+      if (url.pathname === "/api/admin/size-categories/reorder" && request.method === "POST") {
+        try {
+          await ensureSizeCategoriesTable(env);
+          const body = await request.json();
+          const orderedIds = Array.isArray(body.ordered_ids) ? body.ordered_ids : null;
+          if (orderedIds && orderedIds.length > 0) {
+            const stmts = orderedIds.map((id, index) =>
+              env.DB.prepare("UPDATE SizeCategories SET orden = ? WHERE id = ?").bind(index + 1, id)
+            );
+            await env.DB.batch(stmts);
+            ctx.waitUntil(logActivity(env, adminName, 'EDITAR', 'Tallas', 0, "Reordenamiento de grupos de tallas"));
+            return Response.json({ success: true, message: "Orden de tallas actualizado exitosamente" }, { headers: corsHeaders });
+          }
+          return Response.json({ success: false, error: "IDs no proporcionados" }, { status: 400, headers: corsHeaders });
+        } catch (error) { return Response.json({ success: false, error: error.message }, { status: 500, headers: corsHeaders }); }
+      }
+
+      const sizeCategoryMatch = url.pathname.match(/^\/api\/admin\/size-categories\/(\d+)$/);
+      if (sizeCategoryMatch) {
+        const scId = parseInt(sizeCategoryMatch[1], 10);
+        if (request.method === "PUT") {
+          try {
+            await ensureSizeCategoriesTable(env);
+            const currentSc = await env.DB.prepare("SELECT * FROM SizeCategories WHERE id = ?").bind(scId).first();
+            if (!currentSc) {
+              return Response.json({ success: false, error: "Grupo de tallas no encontrado" }, { status: 404, headers: corsHeaders });
+            }
+
+            const body = await request.json();
+            const nombre = (body.nombre !== undefined ? String(body.nombre) : currentSc.nombre).trim();
+            if (!nombre) {
+              return Response.json({ success: false, error: "El nombre del grupo de tallas es obligatorio" }, { status: 400, headers: corsHeaders });
+            }
+
+            const dup = await env.DB.prepare("SELECT id FROM SizeCategories WHERE LOWER(nombre) = LOWER(?) AND id != ?").bind(nombre, scId).first();
+            if (dup) {
+              return Response.json({ success: false, error: `Ya existe otro grupo de tallas llamado "${nombre}"` }, { status: 409, headers: corsHeaders });
+            }
+
+            const descripcion = body.descripcion !== undefined ? String(body.descripcion || '').trim() : (currentSc.descripcion || '');
+            const es_talla_unica = body.es_talla_unica !== undefined
+              ? ((body.es_talla_unica === 1 || body.es_talla_unica === true || body.es_talla_unica === "1") ? 1 : 0)
+              : currentSc.es_talla_unica;
+
+            let tallasArr = body.tallas !== undefined
+              ? (Array.isArray(body.tallas) ? body.tallas.map(t => String(t || '').trim()).filter(Boolean) : parseTallasArray(body.tallas))
+              : parseTallasArray(currentSc.tallas);
+
+            tallasArr = [...new Set(tallasArr)];
+            if (tallasArr.length === 0) {
+              tallasArr = es_talla_unica ? ['Única'] : ['Estándar'];
+            }
+
+            const orden = body.orden !== undefined ? (parseInt(body.orden, 10) || currentSc.orden || 1) : (currentSc.orden || 1);
+
+            await env.DB.prepare(
+              "UPDATE SizeCategories SET nombre = ?, descripcion = ?, tallas = ?, es_talla_unica = ?, orden = ? WHERE id = ?"
+            ).bind(nombre, descripcion, JSON.stringify(tallasArr), es_talla_unica, orden, scId).run();
+
+            ctx.waitUntil(logActivity(env, adminName, 'EDITAR', 'Tallas', scId, `Grupo de tallas actualizado: "${nombre}"`));
+
+            return Response.json({
+              success: true,
+              data: { id: scId, codigo: currentSc.codigo, nombre, descripcion, tallas: tallasArr, es_talla_unica, orden }
+            }, { headers: corsHeaders });
+          } catch (error) { return Response.json({ success: false, error: error.message }, { status: 500, headers: corsHeaders }); }
+        }
+
+        if (request.method === "DELETE") {
+          try {
+            await ensureSizeCategoriesTable(env);
+            const currentSc = await env.DB.prepare("SELECT * FROM SizeCategories WHERE id = ?").bind(scId).first();
+            if (!currentSc) {
+              return Response.json({ success: false, error: "Grupo de tallas no encontrado" }, { status: 404, headers: corsHeaders });
+            }
+
+            await env.DB.prepare("UPDATE Products SET size_category_id = NULL WHERE size_category_id = ?").bind(scId).run();
+            await env.DB.prepare("DELETE FROM SizeCategories WHERE id = ?").bind(scId).run();
+
+            ctx.waitUntil(logActivity(env, adminName, 'ELIMINAR', 'Tallas', scId, `Grupo de tallas eliminado: "${currentSc.nombre}"`));
+
+            return Response.json({ success: true, message: "Grupo de tallas eliminado" }, { headers: corsHeaders });
+          } catch (error) { return Response.json({ success: false, error: error.message }, { status: 500, headers: corsHeaders }); }
+        }
       }
 
       if (url.pathname === "/api/admin/products" && request.method === "GET") {
@@ -2058,6 +2607,7 @@ export default {
 
       if (url.pathname === "/api/admin/products" && request.method === "POST") {
         try {
+          await ensureSizeCategoriesTable(env);
           const body = await request.json();
           const categoriasStr = serializeCategorias(body.categorias_ids);
           const categoriaIdPrimary = Array.isArray(body.categorias_ids) && body.categorias_ids.length > 0 ? body.categorias_ids[0] : (body.categoria_id || 1);
@@ -2069,13 +2619,14 @@ export default {
           const _bestsellerP = body.bestseller === 1 || body.bestseller === '1' || body.bestseller === true ? 1 : 0;
           const _clearanceP = body.is_clearance === 1 || body.is_clearance === '1' || body.is_clearance === true || body.en_liquidacion === 1 ? 1 : 0;
           const _videoUrlP = body.video_url || null;
-          const info = await env.DB.prepare(`INSERT INTO Products (sku, nombre, descripcion, precio_normal, precio_oferta, en_oferta, oferta_limitada, fecha_fin_oferta, stock, categoria_id, categorias_ids, etiquetas, weight, is_pack, bestseller, video_url, is_clearance) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
-            .bind(body.sku || null, body.nombre, _descP, body.precio_normal, _ofpP, _isoP, body.oferta_limitada || 0, body.fecha_fin_oferta || null, body.stock || 0, categoriaIdPrimary, categoriasStr, _tagsP, body.weight || 0, _isPackP, _bestsellerP, _videoUrlP, _clearanceP).run();
+          const _sizeCatIdP = body.size_category_id ? parseInt(body.size_category_id, 10) || null : null;
+          const info = await env.DB.prepare(`INSERT INTO Products (sku, nombre, descripcion, precio_normal, precio_oferta, en_oferta, oferta_limitada, fecha_fin_oferta, stock, categoria_id, categorias_ids, etiquetas, weight, is_pack, bestseller, video_url, is_clearance, size_category_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
+            .bind(body.sku || null, body.nombre, _descP, body.precio_normal, _ofpP, _isoP, body.oferta_limitada || 0, body.fecha_fin_oferta || null, body.stock || 0, categoriaIdPrimary, categoriasStr, _tagsP, body.weight || 0, _isPackP, _bestsellerP, _videoUrlP, _clearanceP, _sizeCatIdP).run();
 
           const newProductId = info.meta.last_row_id;
           if (body.variantes && body.variantes.length > 0) {
-            const variantStmts = body.variantes.map(v => env.DB.prepare(`INSERT INTO ProductVariants (product_id, color_name, color_hex, tallas, stock, imagen_1, imagen_2, imagen_3, imagen_4, imagen_5, video_url) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
-              .bind(newProductId, v.color_name, v.color_hex, v.tallas, v.stock || 0, v.images[0] || null, v.images[1] || null, v.images[2] || null, v.images[3] || null, v.images[4] || null, v.video_url || null));
+            const variantStmts = body.variantes.map(v => env.DB.prepare(`INSERT INTO ProductVariants (product_id, color_name, color_hex, tallas, tipo_talla, stock, imagen_1, imagen_2, imagen_3, imagen_4, imagen_5, video_url) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
+              .bind(newProductId, v.color_name, v.color_hex, v.tallas, v.tipo_talla ? String(v.tipo_talla) : null, v.stock || 0, v.images[0] || null, v.images[1] || null, v.images[2] || null, v.images[3] || null, v.images[4] || null, v.video_url || null));
             await env.DB.batch(variantStmts);
           }
           ctx.waitUntil(logActivity(env, adminName, 'CREAR', 'Producto', newProductId, body.nombre));
@@ -2125,12 +2676,14 @@ export default {
             const _bestsellerU = body.bestseller === 1 || body.bestseller === '1' || body.bestseller === true ? 1 : 0;
             const _clearanceU = body.is_clearance === 1 || body.is_clearance === '1' || body.is_clearance === true || body.en_liquidacion === 1 ? 1 : 0;
             const _videoUrlU = body.video_url || null;
-            await env.DB.prepare(`UPDATE Products SET sku = ?, nombre = ?, descripcion = ?, precio_normal = ?, precio_oferta = ?, en_oferta = ?, oferta_limitada = ?, fecha_fin_oferta = ?, stock = ?, categoria_id = ?, categorias_ids = ?, visible = ?, etiquetas = ?, weight = ?, is_pack = ?, bestseller = ?, video_url = ?, is_clearance = ? WHERE id = ?`)
-              .bind(body.sku || null, body.nombre, _descU, body.precio_normal, _ofpU, _isoU, body.oferta_limitada || 0, body.fecha_fin_oferta || null, body.stock || 0, categoriaIdPrimary, categoriasStr, body.visible !== undefined ? body.visible : 1, _tagsU, body.weight || 0, _isPackU, _bestsellerU, _videoUrlU, _clearanceU, pId).run();
+            await ensureSizeCategoriesTable(env);
+            const _sizeCatIdU = body.size_category_id ? parseInt(body.size_category_id, 10) || null : null;
+            await env.DB.prepare(`UPDATE Products SET sku = ?, nombre = ?, descripcion = ?, precio_normal = ?, precio_oferta = ?, en_oferta = ?, oferta_limitada = ?, fecha_fin_oferta = ?, stock = ?, categoria_id = ?, categorias_ids = ?, visible = ?, etiquetas = ?, weight = ?, is_pack = ?, bestseller = ?, video_url = ?, is_clearance = ?, size_category_id = ? WHERE id = ?`)
+              .bind(body.sku || null, body.nombre, _descU, body.precio_normal, _ofpU, _isoU, body.oferta_limitada || 0, body.fecha_fin_oferta || null, body.stock || 0, categoriaIdPrimary, categoriasStr, body.visible !== undefined ? body.visible : 1, _tagsU, body.weight || 0, _isPackU, _bestsellerU, _videoUrlU, _clearanceU, _sizeCatIdU, pId).run();
             await env.DB.prepare("DELETE FROM ProductVariants WHERE product_id = ?").bind(pId).run();
             if (body.variantes && body.variantes.length > 0) {
-              const variantStmts = body.variantes.map(v => env.DB.prepare(`INSERT INTO ProductVariants (product_id, color_name, color_hex, tallas, stock, imagen_1, imagen_2, imagen_3, imagen_4, imagen_5, video_url) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
-                .bind(pId, v.color_name, v.color_hex, v.tallas, v.stock || 0, v.images[0] || null, v.images[1] || null, v.images[2] || null, v.images[3] || null, v.images[4] || null, v.video_url || null));
+              const variantStmts = body.variantes.map(v => env.DB.prepare(`INSERT INTO ProductVariants (product_id, color_name, color_hex, tallas, tipo_talla, stock, imagen_1, imagen_2, imagen_3, imagen_4, imagen_5, video_url) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
+                .bind(pId, v.color_name, v.color_hex, v.tallas, v.tipo_talla ? String(v.tipo_talla) : null, v.stock || 0, v.images[0] || null, v.images[1] || null, v.images[2] || null, v.images[3] || null, v.images[4] || null, v.video_url || null));
               await env.DB.batch(variantStmts);
             }
             ctx.waitUntil(logActivity(env, adminName, 'EDITAR', 'Producto', pId, body.nombre));

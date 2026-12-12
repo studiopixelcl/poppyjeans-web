@@ -1635,29 +1635,20 @@
                 const result = await response.json();
                 if (!result.success || !Array.isArray(result.data)) throw new Error(result.error || 'sin data');
                 CATEGORIAS_LIST = result.data;
-                if (!CATEGORIAS_LIST.some(c => Number(c.id) === 6 || (c.nombre && c.nombre.toLowerCase() === 'poleras'))) {
-                    CATEGORIAS_LIST.push({ id: 6, nombre: 'Poleras', slug: 'poleras' });
-                }
-                if (!CATEGORIAS_LIST.some(c => Number(c.id) === 7 || (c.nombre && c.nombre.toLowerCase() === 'bodys'))) {
-                    CATEGORIAS_LIST.push({ id: 7, nombre: 'Bodys', slug: 'bodys' });
-                }
-                if (!CATEGORIAS_LIST.some(c => Number(c.id) === 8 || (c.nombre && c.nombre.toLowerCase() === 'men'))) {
-                    CATEGORIAS_LIST.push({ id: 8, nombre: 'MEN', slug: 'men' });
-                }
                 CATEGORIAS_MAP = {};
                 CATEGORIAS_LIST.forEach(c => { CATEGORIAS_MAP[Number(c.id)] = c.nombre; });
                 renderCategoriaPills();
             } catch (e) {
                 console.error('No se pudo cargar categorías dinámicas, usando fallback estático:', e);
                 CATEGORIAS_LIST = [
-                    { id: 1, nombre: 'Calza' },
-                    { id: 2, nombre: 'Jeans' },
-                    { id: 3, nombre: 'Conjunto' },
-                    { id: 4, nombre: 'Enterito' },
-                    { id: 5, nombre: 'Pantalones' },
-                    { id: 6, nombre: 'Poleras' },
-                    { id: 7, nombre: 'Bodys' },
-                    { id: 8, nombre: 'MEN' }
+                    { id: 2, nombre: 'Jeans', icono: '👖' },
+                    { id: 1, nombre: 'Calza', icono: '🧘‍♀️' },
+                    { id: 3, nombre: 'Conjunto', icono: '✨' },
+                    { id: 4, nombre: 'Enterito', icono: '👗' },
+                    { id: 5, nombre: 'Pantalones', icono: '👖' },
+                    { id: 6, nombre: 'Poleras', icono: '👚' },
+                    { id: 7, nombre: 'Bodys', icono: '🩱' },
+                    { id: 8, nombre: 'MEN', icono: '👔' }
                 ];
                 CATEGORIAS_LIST.forEach(c => { CATEGORIAS_MAP[c.id] = c.nombre; });
             }
@@ -1667,10 +1658,12 @@
         function renderCategoriaPills() {
             const prodBox = document.getElementById('prodCategorias');
             const bulkBox = document.getElementById('bulkCategorias');
-            if (prodBox) prodBox.innerHTML = CATEGORIAS_LIST.map(c =>
-                `<button type="button" class="cat-pill" data-id="${c.id}">${c.nombre}</button>`).join('');
-            if (bulkBox) bulkBox.innerHTML = CATEGORIAS_LIST.map(c =>
-                `<button type="button" class="cat-pill bulk-cat-pill" data-id="${c.id}">${c.nombre}</button>`).join('');
+            const buildPill = (c, extraCls = '') => {
+                const ic = c.icono ? `${c.icono} ` : '';
+                return `<button type="button" class="cat-pill ${extraCls}" data-id="${c.id}">${ic}${c.nombre}</button>`;
+            };
+            if (prodBox) prodBox.innerHTML = CATEGORIAS_LIST.map(c => buildPill(c)).join('');
+            if (bulkBox) bulkBox.innerHTML = CATEGORIAS_LIST.map(c => buildPill(c, 'bulk-cat-pill')).join('');
         }
         // logout() definido en auth-helper al final del body
 

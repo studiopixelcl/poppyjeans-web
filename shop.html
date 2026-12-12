@@ -259,9 +259,9 @@
             <div class="border-b border-[#eedfdd] pb-5">
                 <h3 class="font-label-md text-xs font-bold text-on-surface mb-3 uppercase tracking-wider">Talla</h3>
                 <!-- Size Type Selector Tabs -->
-                <div class="flex gap-1.5 mb-3 p-1 bg-surface-container rounded-lg">
-                    <button type="button" onclick="selectSizeType('letras')" id="size-type-letras" class="flex-1 text-[10px] font-bold py-1.5 rounded-md bg-white text-primary shadow-sm transition-all">Letras</button>
-                    <button type="button" onclick="selectSizeType('numericas')" id="size-type-numericas" class="flex-1 text-[10px] font-bold py-1.5 rounded-md text-[#665c5b] hover:text-primary transition-all">Numéricas</button>
+                <div id="sizeTypeTabsContainer" class="flex flex-wrap gap-1.5 mb-3 p-1 bg-surface-container rounded-lg">
+                    <button type="button" onclick="selectSizeType('letras')" id="size-type-letras" class="flex-1 text-[10px] font-bold py-1.5 px-2 rounded-md bg-white text-primary shadow-sm transition-all">Letras</button>
+                    <button type="button" onclick="selectSizeType('numericas')" id="size-type-numericas" class="flex-1 text-[10px] font-bold py-1.5 px-2 rounded-md text-[#665c5b] hover:text-primary transition-all">Numéricas</button>
                 </div>
                 <!-- Sizes Pills Container -->
                 <div class="flex flex-wrap gap-2" id="sizesContainer">
@@ -336,6 +336,10 @@
                 <!-- Active Applied Filters Row -->
                 <div id="activeFiltersContainer" class="hidden flex-wrap items-center gap-2 pt-2.5 border-t border-[#eedfdd]/60 transition-all duration-300">
                 </div>
+            </div>
+
+            <!-- Active Category Representative Showcase Banner -->
+            <div id="activeCategoryShowcase" class="hidden bg-white border border-[#eedfdd] rounded-3xl p-4 md:p-5 shadow-sm items-center gap-4 transition-all">
             </div>
 
             <!-- Dynamic Product Grid -->
@@ -534,19 +538,50 @@
         let activeSizeType = 'letras';
         const tallasLetras = ['S', 'M', 'L', 'XL', 'S/M', 'L/XL'];
         const tallasNumericas = ['34', '36', '38', '40', '42', '44', '46', '48', '50'];
+        let dynamicSizeGroups = [
+            { key: 'letras', label: 'Letras', tallas: tallasLetras },
+            { key: 'numericas', label: 'Numéricas', tallas: tallasNumericas }
+        ];
+
+        function shortSizeGroupLabel(nombre) {
+            const raw = String(nombre || '').trim();
+            const beforeParen = raw.split('(')[0].trim();
+            if (beforeParen.toLowerCase().includes('pantalón') || beforeParen.toLowerCase().includes('pantalon')) return 'Numéricas';
+            if (beforeParen.length > 16) return beforeParen.slice(0, 15) + '…';
+            return beforeParen || raw;
+        }
 
         // Fetch Catalog and Initialize Filters
         async function fetchAllProducts() {
             try {
-                // Fetch products and categories in parallel
-                const [r1, r2, rCat] = await Promise.all([
+                // Fetch products, categories and size-categories in parallel
+                const [r1, r2, rCat, rSizes] = await Promise.all([
                     fetch(`${API_BASE_URL}/api/products?limit=100&page=1`),
                     fetch(`${API_BASE_URL}/api/products?limit=100&page=2`),
-                    fetch(`${API_BASE_URL}/api/categories`)
+                    fetch(`${API_BASE_URL}/api/categories`),
+                    fetch(`${API_BASE_URL}/api/size-categories`).catch(() => null)
                 ]);
                 const res1 = await r1.json();
                 const res2 = await r2.json();
                 const resCat = await rCat.json();
+                if (rSizes && rSizes.ok) {
+                    try {
+                        const resSz = await rSizes.json();
+                        if (resSz && resSz.success && Array.isArray(resSz.data)) {
+                            const multiGroups = resSz.data.filter(g => g.es_talla_unica != 1 && Array.isArray(g.tallas) && g.tallas.length > 0);
+                            if (multiGroups.length > 0) {
+                                dynamicSizeGroups = multiGroups.map(g => ({
+                                    key: String(g.id),
+                                    codigo: g.codigo || '',
+                                    label: shortSizeGroupLabel(g.nombre),
+                                    fullName: g.nombre,
+                                    tallas: g.tallas
+                                }));
+                                activeSizeType = dynamicSizeGroups[0].key;
+                            }
+                        }
+                    } catch (_) {}
+                }
                 
                 if (resCat && resCat.success && Array.isArray(resCat.data)) {
                     categoriesList = resCat.data;
@@ -603,14 +638,9 @@
                     const sizeParam = urlParams.get('talla') || urlParams.get('size');
                     if (sizeParam) {
                         const cleanSize = sizeParam.trim().toUpperCase();
-                        if (tallasNumericas.includes(cleanSize)) {
-                            activeSizeType = 'numericas';
-                            const btnLetras = document.getElementById('size-type-letras');
-                            const btnNumericas = document.getElementById('size-type-numericas');
-                            if (btnLetras && btnNumericas) {
-                                btnLetras.className = 'flex-1 text-[10px] font-bold py-1.5 rounded-md text-[#665c5b] hover:text-primary transition-all';
-                                btnNumericas.className = 'flex-1 text-[10px] font-bold py-1.5 rounded-md bg-white text-primary shadow-sm transition-all';
-                            }
+                        const matchedGroup = dynamicSizeGroups.find(g => g.tallas.some(t => t.toUpperCase() === cleanSize));
+                        if (matchedGroup) {
+                            activeSizeType = matchedGroup.key;
                         }
                         activeFilters.sizes = [cleanSize];
                     }
@@ -697,15 +727,58 @@
             }
         }
 
+        function escapeShopHtml(str) {
+            if (str === null || str === undefined) return '';
+            return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+        }
+
         function renderCategoriesSidebar() {
             const container = document.getElementById('categoriesContainer');
             if (!container) return;
-            let html = `<button id="cat-btn-all" onclick="selectCategory('all')" class="text-left text-xs text-[#665c5b] py-1 border-l-2 border-transparent pl-2 hover:text-primary transition-all">Todos los productos</button>`;
+            let html = `<button id="cat-btn-all" onclick="selectCategory('all')" class="text-left text-xs text-[#665c5b] py-1.5 border-l-2 border-transparent pl-2 hover:text-primary transition-all flex items-center gap-2">Todos los productos</button>`;
             categoriesList.forEach(cat => {
-                html += `<button id="cat-btn-${cat.id}" onclick="selectCategory(${cat.id})" class="text-left text-xs text-[#665c5b] py-1 border-l-2 border-transparent pl-2 hover:text-primary transition-all">${cat.nombre}</button>`;
+                const hasImg = cat.imagen_url && String(cat.imagen_url).trim() !== '';
+                const visualHtml = hasImg
+                    ? `<img src="${escapeShopHtml(cat.imagen_url)}" alt="${escapeShopHtml(cat.nombre)}" class="w-5 h-6 rounded object-cover border border-[#eedfdd] shrink-0" />`
+                    : (cat.icono ? `<span class="text-xs leading-none shrink-0">${escapeShopHtml(cat.icono)}</span>` : '');
+                html += `<button id="cat-btn-${cat.id}" onclick="selectCategory(${cat.id})" class="text-left text-xs text-[#665c5b] py-1.5 border-l-2 border-transparent pl-2 hover:text-primary transition-all flex items-center gap-2">${visualHtml}<span class="truncate">${escapeShopHtml(cat.nombre)}</span></button>`;
             });
             container.innerHTML = html;
             updateSidebarCategoryActiveState();
+        }
+
+        function updateActiveCategoryShowcase() {
+            const box = document.getElementById('activeCategoryShowcase');
+            if (!box) return;
+            if (activeFilters.category === 'all') {
+                box.className = 'hidden';
+                box.innerHTML = '';
+                return;
+            }
+            const cat = (categoriesList || []).find(c => String(c.id) === String(activeFilters.category));
+            if (!cat) {
+                box.className = 'hidden';
+                return;
+            }
+            const hasImg = cat.imagen_url && String(cat.imagen_url).trim() !== '';
+            const hasDesc = cat.descripcion && String(cat.descripcion).trim() !== '';
+            if (!hasImg && !hasDesc) {
+                box.className = 'hidden';
+                return;
+            }
+            const mediaHtml = hasImg
+                ? `<div class="relative shrink-0"><img src="${escapeShopHtml(cat.imagen_url)}" alt="${escapeShopHtml(cat.nombre)}" class="w-14 h-[74px] md:w-16 md:h-[85px] rounded-2xl object-cover border border-[#eedfdd] shadow-xs" /><span class="absolute -bottom-1 -right-1 w-6 h-6 rounded-full bg-white border border-[#eedfdd] flex items-center justify-center text-xs shadow-xs">${escapeShopHtml(cat.icono || '✨')}</span></div>`
+                : `<div class="w-12 h-12 rounded-2xl bg-[#faf0f0] border border-[#eedfdd] flex items-center justify-center text-xl shrink-0">${escapeShopHtml(cat.icono || '✨')}</div>`;
+
+            box.className = 'flex bg-white border border-[#eedfdd] rounded-3xl p-4 md:p-5 shadow-sm items-center gap-4 transition-all';
+            box.innerHTML = `
+                ${mediaHtml}
+                <div class="flex-1 min-w-0">
+                    <div class="text-[10px] font-bold uppercase tracking-widest text-primary">Colección Seleccionada</div>
+                    <h2 class="font-headline-sm text-lg md:text-xl font-bold text-on-surface leading-tight">${escapeShopHtml(cat.nombre)}</h2>
+                    ${hasDesc ? `<p class="text-xs text-[#665c5b] mt-0.5 leading-relaxed">${escapeShopHtml(cat.descripcion)}</p>` : ''}
+                </div>
+            `;
         }
 
         // Control de Drawer Móvil de Filtros
@@ -761,55 +834,57 @@
         window.selectCategory = selectCategory;
 
         function updateSidebarCategoryActiveState() {
+            const baseBtnCls = 'text-left text-xs py-1.5 pl-2 transition-all flex items-center gap-2 ';
             const btnAll = document.getElementById('cat-btn-all');
             if (btnAll) {
-                if (activeFilters.category === 'all') {
-                    btnAll.className = 'text-left text-xs font-bold text-primary py-1 border-l-2 border-primary pl-2 transition-all';
-                } else {
-                    btnAll.className = 'text-left text-xs text-[#665c5b] py-1 border-l-2 border-transparent pl-2 hover:text-primary transition-all';
-                }
+                btnAll.className = baseBtnCls + (activeFilters.category === 'all'
+                    ? 'font-bold text-primary border-l-2 border-primary'
+                    : 'text-[#665c5b] border-l-2 border-transparent hover:text-primary');
             }
             
             if (Array.isArray(categoriesList)) {
                 categoriesList.forEach(cat => {
                     const btn = document.getElementById(`cat-btn-${cat.id}`);
                     if (btn) {
-                        if (String(activeFilters.category) === String(cat.id)) {
-                            btn.className = 'text-left text-xs font-bold text-primary py-1 border-l-2 border-primary pl-2 transition-all';
-                        } else {
-                            btn.className = 'text-left text-xs text-[#665c5b] py-1 border-l-2 border-transparent pl-2 hover:text-primary transition-all';
-                        }
+                        btn.className = baseBtnCls + (String(activeFilters.category) === String(cat.id)
+                            ? 'font-bold text-primary border-l-2 border-primary'
+                            : 'text-[#665c5b] border-l-2 border-transparent hover:text-primary');
                     }
                 });
             }
+            updateActiveCategoryShowcase();
+        }
+
+        function renderSizeTypeTabs() {
+            const tabsContainer = document.getElementById('sizeTypeTabsContainer');
+            if (!tabsContainer) return;
+            tabsContainer.innerHTML = dynamicSizeGroups.map(g => {
+                const isAct = String(g.key) === String(activeSizeType);
+                const cls = isAct
+                    ? 'flex-1 min-w-[70px] text-[10px] font-bold py-1.5 px-2 rounded-md bg-white text-primary shadow-sm transition-all'
+                    : 'flex-1 min-w-[70px] text-[10px] font-bold py-1.5 px-2 rounded-md text-[#665c5b] hover:text-primary transition-all';
+                return `<button type="button" onclick="selectSizeType('${escapeShopHtml(g.key)}')" title="${escapeShopHtml(g.fullName || g.label)}" class="${cls}">${escapeShopHtml(g.label)}</button>`;
+            }).join('');
         }
 
         function renderSizesFilter() {
+            renderSizeTypeTabs();
             const container = document.getElementById('sizesContainer');
             if (!container) return;
-            const list = activeSizeType === 'letras' ? tallasLetras : tallasNumericas;
+            const currentGroup = dynamicSizeGroups.find(g => String(g.key) === String(activeSizeType)) || dynamicSizeGroups[0];
+            const list = currentGroup ? currentGroup.tallas : tallasLetras;
             container.innerHTML = list.map(size => {
                 const isActive = activeFilters.sizes.includes(size);
                 const activeClass = isActive 
                     ? 'bg-primary text-white border-primary' 
                     : 'bg-[#fcf9f9] text-[#665c5b] border-[#eedfdd]';
-                return `<button onclick="toggleSizeFilter('${size}', this)" class="size-filter-btn px-3.5 py-1.5 rounded-full border text-xs font-semibold hover:border-primary hover:text-primary transition-all ${activeClass}">${size}</button>`;
+                return `<button onclick="toggleSizeFilter('${escapeShopHtml(size)}', this)" class="size-filter-btn px-3.5 py-1.5 rounded-full border text-xs font-semibold hover:border-primary hover:text-primary transition-all ${activeClass}">${escapeShopHtml(size)}</button>`;
             }).join('');
         }
 
         function selectSizeType(type) {
             activeSizeType = type;
             activeFilters.sizes = [];
-            
-            const btnLetras = document.getElementById('size-type-letras');
-            const btnNumericas = document.getElementById('size-type-numericas');
-            if (type === 'letras') {
-                btnLetras.className = 'flex-1 text-[10px] font-bold py-1.5 rounded-md bg-white text-primary shadow-sm transition-all';
-                btnNumericas.className = 'flex-1 text-[10px] font-bold py-1.5 rounded-md text-[#665c5b] hover:text-primary transition-all';
-            } else {
-                btnLetras.className = 'flex-1 text-[10px] font-bold py-1.5 rounded-md text-[#665c5b] hover:text-primary transition-all';
-                btnNumericas.className = 'flex-1 text-[10px] font-bold py-1.5 rounded-md bg-white text-primary shadow-sm transition-all';
-            }
             renderSizesFilter();
             applyFilters();
         }
