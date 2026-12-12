@@ -395,6 +395,103 @@
             font-size: 0.82rem;
         }
 
+        /* --- SECCIÓN COLECCIÓN CALZAS (1:1 CUADRADO) --- */
+        .calzas-admin-wrapper {
+            display: grid;
+            grid-template-columns: 1.25fr 1fr;
+            gap: 1.75rem;
+            align-items: stretch;
+        }
+        @media (max-width: 980px) {
+            .calzas-admin-wrapper { grid-template-columns: 1fr; }
+        }
+        .calzas-banner-mock {
+            background: #ffdad9;
+            border-radius: 18px;
+            padding: 1.75rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 1.5rem;
+            position: relative;
+            overflow: hidden;
+            border: 1px solid #f2bcbc;
+        }
+        body.dark-theme .calzas-banner-mock {
+            background: #3a2324 !important;
+            border-color: #5c3738 !important;
+        }
+        .calzas-mock-copy {
+            flex: 1;
+            z-index: 1;
+        }
+        .calzas-mock-eyebrow {
+            font-size: 0.7rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+            color: #8a4d4e;
+            margin-bottom: 0.35rem;
+        }
+        body.dark-theme .calzas-mock-eyebrow { color: #ffb3b3; }
+        .calzas-mock-heading {
+            font-family: var(--font-display);
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: #380c0f;
+            margin-bottom: 0.5rem;
+        }
+        body.dark-theme .calzas-mock-heading { color: #fff; }
+        .calzas-mock-desc {
+            font-size: 0.8rem;
+            color: #6e3637;
+            line-height: 1.45;
+            margin-bottom: 0.9rem;
+        }
+        body.dark-theme .calzas-mock-desc { color: #eedfdd; }
+        .calzas-mock-pill {
+            display: inline-block;
+            background: #ffffff;
+            color: #8a4d4e;
+            font-size: 0.7rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            padding: 0.5rem 1.1rem;
+            border-radius: 50px;
+            box-shadow: 0 3px 10px rgba(0,0,0,0.08);
+        }
+        .calzas-square-preview {
+            position: relative;
+            width: 220px;
+            flex-shrink: 0;
+            aspect-ratio: 1 / 1;
+            border-radius: 14px;
+            overflow: hidden;
+            background: #e9e2e2;
+            border: 2px dashed transparent;
+            cursor: pointer;
+            box-shadow: 0 12px 24px rgba(56, 12, 15, 0.18);
+            transform: rotate(3deg);
+            transition: var(--transition-smooth);
+            z-index: 1;
+        }
+        .calzas-square-preview:hover,
+        .calzas-square-preview.drag-over {
+            transform: rotate(0deg) scale(1.02);
+            border-color: var(--teal-studio);
+        }
+        .calzas-square-preview img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+        }
+        @media (max-width: 640px) {
+            .calzas-banner-mock { flex-direction: column; text-align: center; }
+            .calzas-square-preview { width: 200px; }
+        }
+
         /* --- MODAL ADMINISTRADOR --- */
         .modal-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(30, 30, 36, 0.6); backdrop-filter: blur(5px); display: none; align-items: center; justify-content: center; z-index: 1000; opacity: 0; transition: opacity 0.3s ease; }
         .modal-overlay.active { display: flex; opacity: 1; }
@@ -483,6 +580,35 @@
                 </div>
 
                 <div id="homeCategoriesGrid" class="home-cats-grid">
+                    <!-- Renderizado dinámicamente por JS -->
+                </div>
+            </section>
+
+            <!-- SECCIÓN DESTACADA DEL HOME: COLECCIÓN CALZAS -->
+            <section class="card">
+                <div class="card-header" style="flex-wrap: wrap; gap: 1rem;">
+                    <div>
+                        <h3>✨ Sección Destacada del Home: Colección Calzas</h3>
+                        <p style="color: #888; font-size: 0.88rem; margin-top: 0.3rem;">Personaliza o reemplaza la fotografía del banner promocional <strong>«Edición Especial — Colección Calzas»</strong> del Home (<a href="../index.html" target="_blank" style="color: var(--teal-studio); font-weight: 600; text-decoration: underline;">Ver en Home ↗</a>).</p>
+                    </div>
+                    <button class="btn-primary" id="btnSaveHomeCalzas" onclick="saveHomeCategoriesConfig(false)">💾 Guardar Cambios</button>
+                </div>
+
+                <div class="home-cats-specs">
+                    <div style="max-width: 560px;">
+                        <div style="font-weight: 700; font-size: 0.9rem; margin-bottom: 0.25rem; color: var(--teal-studio);">📐 Especificaciones Técnicas para Colección Calzas</div>
+                        <p style="font-size: 0.82rem; color: #665c5b; line-height: 1.45;" class="text-muted">
+                            A diferencia de las 3 categorías superiores, el banner de <strong>Colección Calzas</strong> utiliza un marco cuadrado en proporción <strong>1:1</strong> (<code>aspect-square</code>) con ligera inclinación editorial. Si subes una foto con otra medida, se ajustará y centrará automáticamente a <strong>1000 × 1000 px</strong>.
+                        </p>
+                    </div>
+                    <div class="specs-pills">
+                        <span class="spec-pill">📏 Medida exacta: <strong>1000 × 1000 px</strong></span>
+                        <span class="spec-pill">🖼️ Proporción: <strong>1:1 Cuadrada</strong></span>
+                        <span class="spec-pill">📁 Formatos: <strong>WEBP, PNG o JPG</strong></span>
+                    </div>
+                </div>
+
+                <div id="homeCalzasSection">
                     <!-- Renderizado dinámicamente por JS -->
                 </div>
             </section>
@@ -649,7 +775,10 @@
                 positionLabel: '📍 Izquierda Principal (Grande · 2×2 columnas)',
                 defaultSrc: '../media/jeans.png',
                 publicDefault: 'media/jeans.png',
-                shopLink: 'shop.html?categoria=2'
+                shopLink: 'shop.html?categoria=2',
+                width: 896,
+                height: 1200,
+                ratioLabel: '3:4'
             },
             {
                 key: 'conjuntos',
@@ -657,7 +786,10 @@
                 positionLabel: '📍 Superior Derecha (1×1 columna)',
                 defaultSrc: '../media/conjuntos.png',
                 publicDefault: 'media/conjuntos.png',
-                shopLink: 'shop.html?categoria=3'
+                shopLink: 'shop.html?categoria=3',
+                width: 896,
+                height: 1200,
+                ratioLabel: '3:4'
             },
             {
                 key: 'enteritos',
@@ -665,14 +797,32 @@
                 positionLabel: '📍 Inferior Derecha (1×1 columna)',
                 defaultSrc: '../media/enteritos.png',
                 publicDefault: 'media/enteritos.png',
-                shopLink: 'shop.html?categoria=4'
+                shopLink: 'shop.html?categoria=4',
+                width: 896,
+                height: 1200,
+                ratioLabel: '3:4'
             }
         ];
+
+        const HOME_CALZAS_SLOT = {
+            key: 'calzas',
+            label: 'Colección Calzas',
+            positionLabel: '📍 Banner Promocional Central (Marco Cuadrado · 1:1)',
+            defaultSrc: '../media/calzas.png',
+            publicDefault: 'media/calzas.png',
+            shopLink: 'shop.html?categoria=1',
+            width: 1000,
+            height: 1000,
+            ratioLabel: '1:1'
+        };
+
+        const ALL_HOME_IMAGE_SLOTS = [...HOME_CATEGORY_SLOTS, HOME_CALZAS_SLOT];
 
         let homeCategories = {
             jeans: '',
             conjuntos: '',
-            enteritos: ''
+            enteritos: '',
+            calzas: ''
         };
         let homeCatMetaInfo = {};
         let uploadingCatsCount = 0;
@@ -1021,6 +1171,92 @@
                     </div>
                 `;
             }).join('');
+
+            renderHomeCalzasBanner();
+        }
+
+        function renderHomeCalzasBanner() {
+            const container = document.getElementById('homeCalzasSection');
+            if (!container) return;
+
+            const slot = HOME_CALZAS_SLOT;
+            const customUrl = (homeCategories[slot.key] || '').trim();
+            const isCustom = Boolean(customUrl);
+            const previewSrc = isCustom ? customUrl : slot.defaultSrc;
+            const feedbackText = homeCatMetaInfo[slot.key]
+                || (isCustom ? '✓ Imagen personalizada activa (1000 × 1000 px · 1:1)' : 'Mostrando imagen predeterminada del tema (media/calzas.png)');
+
+            container.innerHTML = `
+                <div class="calzas-admin-wrapper">
+                    <div class="calzas-banner-mock">
+                        <div class="calzas-mock-copy">
+                            <div class="calzas-mock-eyebrow">Vista Previa del Banner en Home</div>
+                            <div class="calzas-mock-heading">Colección Calzas</div>
+                            <div class="calzas-mock-desc">Diseños moldeadores de alta compresión. Haz clic o arrastra una nueva fotografía sobre el cuadro de la derecha para reemplazarla.</div>
+                            <span class="calzas-mock-pill">Explorar Colección</span>
+                        </div>
+                        <div class="calzas-square-preview"
+                             id="catPreviewBox_${slot.key}"
+                             onclick="triggerHomeCatFile('${slot.key}')"
+                             ondragover="handleCatDragOver(event, '${slot.key}')"
+                             ondragleave="handleCatDragLeave(event, '${slot.key}')"
+                             ondrop="handleCatDrop(event, '${slot.key}')"
+                             title="Haz clic o arrastra una imagen para ${slot.label}">
+                            <img id="catPreviewImg_${slot.key}"
+                                 src="${previewSrc}"
+                                 alt="${slot.label}"
+                                 onerror="this.onerror=null; this.src='${slot.defaultSrc}';" />
+                            <div class="home-cat-hover-overlay">
+                                <span style="font-size: 1.4rem;">📷</span>
+                                <span>Clic o arrastrar foto</span>
+                                <span style="font-size: 0.72rem; opacity: 0.85;">1000 × 1000 px · 1:1</span>
+                            </div>
+                            <div class="home-cat-loading" id="catLoading_${slot.key}">
+                                <div class="spinner-ring"></div>
+                                <span>Optimizando a 1000×1000 px y subiendo...</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="home-cat-card" style="justify-content: space-between;">
+                        <div class="home-cat-card-top">
+                            <div>
+                                <div class="home-cat-title">${slot.label}</div>
+                                <div class="home-cat-pos">${slot.positionLabel}</div>
+                            </div>
+                            <span class="status-tag ${isCustom ? 'custom' : 'default'}">
+                                ${isCustom ? '✓ Personalizada' : 'Por defecto'}
+                            </span>
+                        </div>
+
+                        <input type="file"
+                               id="catFileInput_${slot.key}"
+                               accept="image/webp,image/png,image/jpeg"
+                               style="display: none;"
+                               onchange="handleHomeCatFileSelect(event, '${slot.key}')" />
+
+                        <div class="home-cat-tech-box">
+                            <div><strong>Medida exacta:</strong> 1000 × 1000 px (Proporción 1:1 Cuadrada)</div>
+                            <div><strong>Formato aceptado:</strong> WEBP, PNG o JPG (máx. 15 MB)</div>
+                            <div><strong>Ubicación:</strong> Sección intermedia debajo de Best Sellers</div>
+                            <div class="meta-feedback" id="catMeta_${slot.key}">${feedbackText}</div>
+                        </div>
+
+                        <div class="home-cat-actions">
+                            <button type="button" class="btn-primary" onclick="triggerHomeCatFile('${slot.key}')">
+                                📤 ${isCustom ? 'Reemplazar Foto de Calzas' : 'Subir Foto de Calzas'}
+                            </button>
+                            <button type="button"
+                                    class="btn-secondary"
+                                    onclick="resetHomeCategoryImage('${slot.key}')"
+                                    ${isCustom ? '' : 'disabled'}
+                                    title="Restaurar imagen original (${slot.publicDefault})">
+                                ↺ Original
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            `;
         }
 
         function triggerHomeCatFile(catKey) {
@@ -1101,10 +1337,11 @@
                 };
                 img.onload = async () => {
                     try {
+                        const slot = ALL_HOME_IMAGE_SLOTS.find(s => s.key === catKey) || { width: 896, height: 1200, ratioLabel: '3:4', label: catKey };
                         const origW = img.naturalWidth || img.width;
                         const origH = img.naturalHeight || img.height;
-                        const targetWidth = 896;
-                        const targetHeight = 1200;
+                        const targetWidth = slot.width;
+                        const targetHeight = slot.height;
 
                         const canvas = document.createElement('canvas');
                         canvas.width = targetWidth;
@@ -1115,7 +1352,7 @@
                         ctx.fillStyle = '#FFFFFF';
                         ctx.fillRect(0, 0, targetWidth, targetHeight);
 
-                        // Recorte centrado tipo object-fit: cover a 896x1200 (3:4)
+                        // Recorte centrado tipo object-fit: cover a las dimensiones del slot
                         const originalRatio = origW / origH;
                         const targetRatio = targetWidth / targetHeight;
                         let drawWidth, drawHeight, dx, dy;
@@ -1135,7 +1372,7 @@
                         ctx.drawImage(img, dx, dy, drawWidth, drawHeight);
 
                         const { blob, ext } = await canvasToOptimalBlob(canvas);
-                        if (!blob) throw new Error('Error generando imagen 896×1200');
+                        if (!blob) throw new Error(`Error generando imagen ${targetWidth}×${targetHeight}`);
 
                         const formData = new FormData();
                         formData.append('file', blob, `home-categoria-${catKey}.${ext}`);
@@ -1161,16 +1398,16 @@
                         }
 
                         homeCategories[catKey] = result.url;
-                        homeCatMetaInfo[catKey] = (origW === 896 && origH === 1200)
-                            ? `✓ Medida exacta 896 × 1200 px (${ext.toUpperCase()})`
-                            : `✓ Ajustada de ${origW}×${origH} px → 896 × 1200 px (3:4 ${ext.toUpperCase()})`;
+                        homeCatMetaInfo[catKey] = (origW === targetWidth && origH === targetHeight)
+                            ? `✓ Medida exacta ${targetWidth} × ${targetHeight} px (${ext.toUpperCase()})`
+                            : `✓ Ajustada de ${origW}×${origH} px → ${targetWidth} × ${targetHeight} px (${slot.ratioLabel} ${ext.toUpperCase()})`;
 
                         try {
                             localStorage.setItem('poppy_home_categories_v1', JSON.stringify(homeCategories));
                         } catch (_) {}
 
                         await saveHomeCategoriesConfig(true);
-                        showToast(`Foto de "${catKey.toUpperCase()}" subida y publicada en el Home.`, 'success');
+                        showToast(`Foto de "${slot.label}" subida y publicada en el Home.`, 'success');
                     } catch (err) {
                         showToast('Error al subir imagen: ' + err.message, 'error');
                     } finally {
@@ -1184,7 +1421,7 @@
         }
 
         async function resetHomeCategoryImage(catKey) {
-            const slot = HOME_CATEGORY_SLOTS.find(s => s.key === catKey);
+            const slot = ALL_HOME_IMAGE_SLOTS.find(s => s.key === catKey);
             if (!slot || !homeCategories[catKey]) return;
             if (!confirm(`¿Restaurar la fotografía predeterminada para "${slot.label}"?`)) return;
 
@@ -1199,11 +1436,8 @@
         }
 
         async function saveHomeCategoriesConfig(silent = false) {
-            const btn = document.getElementById('btnSaveHomeCats');
-            if (btn) {
-                btn.disabled = true;
-                btn.textContent = 'Guardando...';
-            }
+            const btns = [document.getElementById('btnSaveHomeCats'), document.getElementById('btnSaveHomeCalzas')].filter(Boolean);
+            btns.forEach(b => { b.disabled = true; b.textContent = 'Guardando...'; });
             try {
                 const response = await adminFetch('/api/config', {
                     method: 'POST',
@@ -1215,17 +1449,14 @@
                     try {
                         localStorage.setItem('poppy_home_categories_v1', JSON.stringify(homeCategories));
                     } catch (_) {}
-                    if (!silent) showToast('Imágenes de categorías del Home guardadas.', 'success');
+                    if (!silent) showToast('Imágenes destacadas del Home guardadas.', 'success');
                 } else {
                     showToast('Error al guardar categorías: ' + (result.error || 'desconocido'), 'error');
                 }
             } catch (e) {
-                showToast('Error de conexión al guardar las categorías del Home.', 'error');
+                showToast('Error de conexión al guardar las imágenes del Home.', 'error');
             } finally {
-                if (btn) {
-                    btn.disabled = false;
-                    btn.textContent = '💾 Guardar Cambios';
-                }
+                btns.forEach(b => { b.disabled = false; b.textContent = '💾 Guardar Cambios'; });
             }
         }
 
@@ -1263,7 +1494,8 @@
                         homeCategories = {
                             jeans: result.data.homeCategories.jeans || '',
                             conjuntos: result.data.homeCategories.conjuntos || '',
-                            enteritos: result.data.homeCategories.enteritos || ''
+                            enteritos: result.data.homeCategories.enteritos || '',
+                            calzas: result.data.homeCategories.calzas || ''
                         };
                     }
                 }

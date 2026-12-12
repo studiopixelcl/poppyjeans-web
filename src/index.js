@@ -1506,11 +1506,11 @@ export default {
     }
 
     // ── GET /api/home-categories (Público) ─────────────────────────────────────
-    // Devuelve las URLs personalizadas de las 3 categorías destacadas del Home
-    // almacenadas bajo la clave 'homeCategories' en la tabla Config.
+    // Devuelve las URLs personalizadas de las 3 categorías destacadas y banner
+    // Colección Calzas del Home almacenadas bajo 'homeCategories' en Config.
     if (url.pathname === "/api/home-categories" && request.method === "GET") {
       try {
-        const defaultHomeCategories = { jeans: "", conjuntos: "", enteritos: "" };
+        const defaultHomeCategories = { jeans: "", conjuntos: "", enteritos: "", calzas: "" };
         const row = await env.DB.prepare("SELECT value FROM Config WHERE key = 'homeCategories'").first().catch(() => null);
         let parsed = {};
         if (row && row.value) {
@@ -1519,13 +1519,14 @@ export default {
         const data = {
           jeans: typeof parsed.jeans === "string" ? parsed.jeans : defaultHomeCategories.jeans,
           conjuntos: typeof parsed.conjuntos === "string" ? parsed.conjuntos : defaultHomeCategories.conjuntos,
-          enteritos: typeof parsed.enteritos === "string" ? parsed.enteritos : defaultHomeCategories.enteritos
+          enteritos: typeof parsed.enteritos === "string" ? parsed.enteritos : defaultHomeCategories.enteritos,
+          calzas: typeof parsed.calzas === "string" ? parsed.calzas : defaultHomeCategories.calzas
         };
         return Response.json({ success: true, data }, {
           headers: { ...corsHeaders, "Cache-Control": "no-cache" }
         });
       } catch (error) {
-        return Response.json({ success: true, data: { jeans: "", conjuntos: "", enteritos: "" } }, {
+        return Response.json({ success: true, data: { jeans: "", conjuntos: "", enteritos: "", calzas: "" } }, {
           headers: { ...corsHeaders, "Cache-Control": "no-cache" }
         });
       }
@@ -1799,7 +1800,14 @@ export default {
           // Garantizar estructuras por defecto
           if (!Array.isArray(data.aiAgents)) data.aiAgents = [];
           if (!data.homeCategories || typeof data.homeCategories !== 'object') {
-            data.homeCategories = { jeans: "", conjuntos: "", enteritos: "" };
+            data.homeCategories = { jeans: "", conjuntos: "", enteritos: "", calzas: "" };
+          } else {
+            data.homeCategories = {
+              jeans: data.homeCategories.jeans || "",
+              conjuntos: data.homeCategories.conjuntos || "",
+              enteritos: data.homeCategories.enteritos || "",
+              calzas: data.homeCategories.calzas || ""
+            };
           }
           return Response.json({ success: true, data }, { headers: corsHeaders });
         } catch (error) {
@@ -1828,13 +1836,14 @@ export default {
             const cleanHomeCats = {
               jeans: typeof body.homeCategories.jeans === "string" ? body.homeCategories.jeans.trim() : "",
               conjuntos: typeof body.homeCategories.conjuntos === "string" ? body.homeCategories.conjuntos.trim() : "",
-              enteritos: typeof body.homeCategories.enteritos === "string" ? body.homeCategories.enteritos.trim() : ""
+              enteritos: typeof body.homeCategories.enteritos === "string" ? body.homeCategories.enteritos.trim() : "",
+              calzas: typeof body.homeCategories.calzas === "string" ? body.homeCategories.calzas.trim() : ""
             };
             await env.DB.prepare(
               `INSERT INTO Config (key, value, updated_at) VALUES ('homeCategories', ?, CURRENT_TIMESTAMP)
                ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = CURRENT_TIMESTAMP`
             ).bind(JSON.stringify(cleanHomeCats)).run();
-            logDetails.push("Imágenes de categorías destacadas del Home actualizadas");
+            logDetails.push("Imágenes destacadas del Home (Categorías / Colección Calzas) actualizadas");
           }
 
           if (logDetails.length > 0) {

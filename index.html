@@ -681,10 +681,24 @@
                     </button>
                 </div>
                 <div class="w-full md:w-1/2 max-w-sm relative z-10">
-                    <img class="rounded-xl object-cover aspect-square shadow-lg transform rotate-3 hover:rotate-0 transition-transform duration-500"
-                        src="media/calzas.png" />
+                    <img id="homeCatImg_calzas"
+                        class="w-full rounded-xl object-cover aspect-square shadow-lg transform rotate-3 hover:rotate-0 transition-transform duration-500"
+                        src="media/calzas.png"
+                        onerror="if(this.src.indexOf('media/calzas.png')===-1)this.src='media/calzas.png';"
+                        alt="Colección Calzas" />
                 </div>
             </div>
+            <script>
+                (function () {
+                    try {
+                        var cached = JSON.parse(localStorage.getItem('poppy_home_categories_v1') || 'null');
+                        if (cached && typeof cached.calzas === 'string' && cached.calzas.trim()) {
+                            var el = document.getElementById('homeCatImg_calzas');
+                            if (el) el.src = cached.calzas.trim();
+                        }
+                    } catch (_) {}
+                })();
+            </script>
         </section>
 
         <!-- SECCIÓN LIQUIDACIÓN ⚡ -->
@@ -2297,14 +2311,15 @@
             const defaults = {
                 jeans: 'media/jeans.png',
                 conjuntos: 'media/conjuntos.png',
-                enteritos: 'media/enteritos.png'
+                enteritos: 'media/enteritos.png',
+                calzas: 'media/calzas.png'
             };
             try {
                 const resp = await fetch(`${API_BASE_URL}/api/home-categories`, { cache: 'no-store' });
                 if (!resp.ok) return;
                 const res = await resp.json();
                 if (res.success && res.data && typeof res.data === 'object') {
-                    ['jeans', 'conjuntos', 'enteritos'].forEach(k => {
+                    ['jeans', 'conjuntos', 'enteritos', 'calzas'].forEach(k => {
                         const el = document.getElementById('homeCatImg_' + k);
                         if (!el) return;
                         const customUrl = (res.data[k] && typeof res.data[k] === 'string') ? res.data[k].trim() : '';
