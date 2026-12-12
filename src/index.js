@@ -1505,6 +1505,32 @@ export default {
       } catch (error) { return Response.json({ success: false, error: error.message }, { status: 500, headers: corsHeaders }); }
     }
 
+    // ── GET /api/home-categories (Público) ─────────────────────────────────────
+    // Devuelve las URLs personalizadas de las 3 categorías destacadas del Home
+    // almacenadas bajo la clave 'homeCategories' en la tabla Config.
+    if (url.pathname === "/api/home-categories" && request.method === "GET") {
+      try {
+        const defaultHomeCategories = { jeans: "", conjuntos: "", enteritos: "" };
+        const row = await env.DB.prepare("SELECT value FROM Config WHERE key = 'homeCategories'").first().catch(() => null);
+        let parsed = {};
+        if (row && row.value) {
+          try { parsed = JSON.parse(row.value); } catch (_) { parsed = {}; }
+        }
+        const data = {
+          jeans: typeof parsed.jeans === "string" ? parsed.jeans : defaultHomeCategories.jeans,
+          conjuntos: typeof parsed.conjuntos === "string" ? parsed.conjuntos : defaultHomeCategories.conjuntos,
+          enteritos: typeof parsed.enteritos === "string" ? parsed.enteritos : defaultHomeCategories.enteritos
+        };
+        return Response.json({ success: true, data }, {
+          headers: { ...corsHeaders, "Cache-Control": "no-cache" }
+        });
+      } catch (error) {
+        return Response.json({ success: true, data: { jeans: "", conjuntos: "", enteritos: "" } }, {
+          headers: { ...corsHeaders, "Cache-Control": "no-cache" }
+        });
+      }
+    }
+
     const custOrderMatch = url.pathname.match(/^\/api\/orders\/customer\/(.+)$/);
     if (custOrderMatch && request.method === "GET") {
       try {
@@ -1770,8 +1796,11 @@ export default {
             try { data[row.key] = JSON.parse(row.value); }
             catch (_) { data[row.key] = row.value; }
           }
-          // Garantizar que aiAgents siempre sea un array
+          // Garantizar estructuras por defecto
           if (!Array.isArray(data.aiAgents)) data.aiAgents = [];
+          if (!data.homeCategories || typeof data.homeCategories !== 'object') {
+            data.homeCategories = { jeans: "", conjuntos: "", enteritos: "" };
+          }
           return Response.json({ success: true, data }, { headers: corsHeaders });
         } catch (error) {
           return Response.json({ success: false, error: error.message }, { status: 500, headers: corsHeaders });
@@ -1782,6 +1811,7 @@ export default {
       if (request.method === "POST") {
         try {
           const body = await request.json();
+          const logDetails = [];
 
           // Extraer y guardar aiAgents como JSON string
           if (body.aiAgents !== undefined) {
@@ -1790,9 +1820,26 @@ export default {
               `INSERT INTO Config (key, value, updated_at) VALUES ('aiAgents', ?, CURRENT_TIMESTAMP)
                ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = CURRENT_TIMESTAMP`
             ).bind(JSON.stringify(agentsArr)).run();
+            logDetails.push(`Agentes IA actualizados (${agentsArr.length} agentes)`);
           }
 
-          ctx.waitUntil(logActivity(env, session.admin_name, 'EDITAR', 'Configuracion', 0, `Configuración de agentes IA actualizada (${(body.aiAgents || []).length} agentes)`));
+          // Extraer y guardar homeCategories como JSON string
+          if (body.homeCategories !== undefined && typeof body.homeCategories === "object" && body.homeCategories !== null) {
+            const cleanHomeCats = {
+              jeans: typeof body.homeCategories.jeans === "string" ? body.homeCategories.jeans.trim() : "",
+              conjuntos: typeof body.homeCategories.conjuntos === "string" ? body.homeCategories.conjuntos.trim() : "",
+              enteritos: typeof body.homeCategories.enteritos === "string" ? body.homeCategories.enteritos.trim() : ""
+            };
+            await env.DB.prepare(
+              `INSERT INTO Config (key, value, updated_at) VALUES ('homeCategories', ?, CURRENT_TIMESTAMP)
+               ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = CURRENT_TIMESTAMP`
+            ).bind(JSON.stringify(cleanHomeCats)).run();
+            logDetails.push("Imágenes de categorías destacadas del Home actualizadas");
+          }
+
+          if (logDetails.length > 0) {
+            ctx.waitUntil(logActivity(env, session.admin_name, 'EDITAR', 'Configuracion', 0, logDetails.join(' | ')));
+          }
           return Response.json({ success: true, message: "Configuración guardada" }, { headers: corsHeaders });
         } catch (error) {
           return Response.json({ success: false, error: error.message }, { status: 500, headers: corsHeaders });

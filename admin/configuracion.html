@@ -83,6 +83,318 @@
         .action-btn { background: none; border: none; cursor: pointer; font-size: 1.2rem; margin-right: 0.5rem; color: #888; transition: var(--transition-smooth); }
         .action-btn:hover { color: var(--teal-studio); }
 
+        /* --- INPUTS Y BOTONES --- */
+        .input-group { display: flex; flex-direction: column; gap: 0.45rem; }
+        .input-group label { font-size: 0.85rem; font-weight: 600; color: var(--dark-studio); }
+        body.dark-theme .input-group label { color: #eedfdd; }
+        .input-group input,
+        .input-group select,
+        .input-group textarea {
+            width: 100%;
+            padding: 0.8rem 1rem;
+            border: 1px solid var(--gris-claro);
+            border-radius: 8px;
+            font-family: var(--font-main);
+            font-size: 0.95rem;
+            outline: none;
+            transition: var(--transition-smooth);
+            background: var(--fondo-claro);
+        }
+        .input-group input:focus,
+        .input-group select:focus,
+        .input-group textarea:focus {
+            border-color: var(--teal-studio);
+            background: var(--blanco-puro);
+            box-shadow: 0 0 0 3px var(--teal-claro);
+        }
+
+        .btn-primary {
+            background: var(--teal-studio);
+            color: var(--blanco-puro);
+            border: none;
+            padding: 0.75rem 1.4rem;
+            border-radius: 8px;
+            font-family: var(--font-main);
+            font-size: 0.9rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: var(--transition-smooth);
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.45rem;
+        }
+        .btn-primary:hover:not(:disabled) { background: #733c3d; transform: translateY(-2px); }
+        .btn-primary:disabled { background: #aaa; cursor: not-allowed; transform: none; }
+
+        .btn-secondary {
+            background: var(--gris-claro);
+            color: var(--dark-studio);
+            border: none;
+            padding: 0.75rem 1.3rem;
+            border-radius: 8px;
+            font-family: var(--font-main);
+            font-size: 0.9rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: var(--transition-smooth);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.45rem;
+        }
+        .btn-secondary:hover:not(:disabled) { background: #e2cecc; }
+        .btn-secondary:disabled { opacity: 0.5; cursor: not-allowed; }
+
+        /* --- CATEGORÍAS DESTACADAS DEL HOME --- */
+        .home-cats-specs {
+            background: linear-gradient(135deg, #fff6f6 0%, #fcf3f3 100%);
+            border: 1px solid #eccaca;
+            border-left: 4px solid var(--teal-studio);
+            border-radius: var(--radius-md);
+            padding: 1.15rem 1.4rem;
+            margin-bottom: 1.5rem;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 1.25rem;
+            align-items: center;
+            justify-content: space-between;
+        }
+        body.dark-theme .home-cats-specs {
+            background: #271d1d !important;
+            border-color: #4f3d3c !important;
+            border-left-color: #ffb3b3 !important;
+        }
+        .specs-pills {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.6rem;
+        }
+        .spec-pill {
+            background: var(--blanco-puro);
+            border: 1px solid var(--gris-claro);
+            padding: 0.4rem 0.85rem;
+            border-radius: 50px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            color: var(--dark-studio);
+            display: inline-flex;
+            align-items: center;
+            gap: 0.35rem;
+        }
+        .spec-pill strong { color: var(--teal-studio); }
+        body.dark-theme .spec-pill {
+            background: #1e1818 !important;
+            border-color: #4f3d3c !important;
+            color: #eedfdd !important;
+        }
+        body.dark-theme .spec-pill strong { color: #ffb3b3 !important; }
+
+        .home-cats-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 1.5rem;
+        }
+        @media (max-width: 1100px) {
+            .home-cats-grid { grid-template-columns: 1fr; }
+        }
+        .home-cat-card {
+            background: var(--fondo-claro);
+            border: 1px solid var(--gris-claro);
+            border-radius: 16px;
+            padding: 1.25rem;
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+            transition: var(--transition-smooth);
+        }
+        .home-cat-card:hover {
+            border-color: var(--teal-studio);
+            box-shadow: 0 8px 24px rgba(138, 77, 78, 0.08);
+        }
+        body.dark-theme .home-cat-card {
+            background: #261e1e !important;
+            border-color: #3d2f2e !important;
+        }
+        .home-cat-card-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 0.5rem;
+        }
+        .home-cat-title {
+            font-family: var(--font-display);
+            font-size: 1.15rem;
+            font-weight: 700;
+            color: var(--dark-studio);
+        }
+        body.dark-theme .home-cat-title { color: #ffffff; }
+        .home-cat-pos {
+            font-size: 0.78rem;
+            color: #776867;
+            margin-top: 0.15rem;
+            font-weight: 500;
+        }
+        body.dark-theme .home-cat-pos { color: #bfa3a1; }
+
+        .status-tag {
+            font-size: 0.7rem;
+            font-weight: 700;
+            padding: 0.25rem 0.65rem;
+            border-radius: 50px;
+            text-transform: uppercase;
+            letter-spacing: 0.4px;
+            white-space: nowrap;
+        }
+        .status-tag.custom {
+            background: var(--teal-claro);
+            color: var(--teal-studio);
+            border: 1px solid #e6b8b7;
+        }
+        .status-tag.default {
+            background: #ece7e7;
+            color: #665c5b;
+        }
+        body.dark-theme .status-tag.default {
+            background: #382c2b;
+            color: #bfa3a1;
+        }
+
+        .home-cat-preview {
+            position: relative;
+            width: 100%;
+            max-width: 260px;
+            margin: 0 auto;
+            aspect-ratio: 896 / 1200;
+            border-radius: 20px;
+            overflow: hidden;
+            background: #e9e2e2;
+            border: 2px dashed transparent;
+            cursor: pointer;
+            box-shadow: 0 8px 20px rgba(33, 26, 25, 0.1);
+            transition: var(--transition-smooth);
+        }
+        .home-cat-preview.drag-over {
+            border-color: var(--teal-studio);
+            transform: scale(1.02);
+        }
+        .home-cat-preview img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+            transition: transform 0.5s ease;
+        }
+        .home-cat-preview:hover img {
+            transform: scale(1.04);
+        }
+        .home-cat-pill-mock {
+            position: absolute;
+            bottom: 14px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 80%;
+            background: rgba(255, 255, 255, 0.85);
+            backdrop-filter: blur(8px);
+            padding: 0.55rem 0.8rem;
+            border-radius: 14px;
+            text-align: center;
+            font-family: var(--font-display);
+            font-size: 0.75rem;
+            font-weight: 700;
+            letter-spacing: 1.5px;
+            text-transform: uppercase;
+            color: var(--teal-studio);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
+            pointer-events: none;
+        }
+        .home-cat-hover-overlay {
+            position: absolute;
+            inset: 0;
+            background: rgba(33, 26, 25, 0.55);
+            color: #fff;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 0.4rem;
+            opacity: 0;
+            transition: opacity 0.25s ease;
+            padding: 1rem;
+            text-align: center;
+            font-size: 0.82rem;
+            font-weight: 600;
+        }
+        .home-cat-preview:hover .home-cat-hover-overlay {
+            opacity: 1;
+        }
+        .home-cat-loading {
+            position: absolute;
+            inset: 0;
+            background: rgba(33, 26, 25, 0.75);
+            color: #fff;
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 0.6rem;
+            z-index: 5;
+            font-size: 0.82rem;
+            font-weight: 600;
+            text-align: center;
+            padding: 1rem;
+        }
+        .home-cat-loading.active { display: flex; }
+        .spinner-ring {
+            width: 30px;
+            height: 30px;
+            border: 3px solid rgba(255, 255, 255, 0.25);
+            border-top-color: #ffb3b3;
+            border-radius: 50%;
+            animation: spinCat 0.8s linear infinite;
+        }
+        @keyframes spinCat { to { transform: rotate(360deg); } }
+
+        .home-cat-tech-box {
+            background: var(--blanco-puro);
+            border: 1px solid var(--gris-claro);
+            border-radius: 10px;
+            padding: 0.75rem 0.9rem;
+            font-size: 0.78rem;
+            color: #5f5251;
+            display: flex;
+            flex-direction: column;
+            gap: 0.25rem;
+        }
+        body.dark-theme .home-cat-tech-box {
+            background: #1e1818 !important;
+            border-color: #382c2b !important;
+            color: #d6c3c1 !important;
+        }
+        .home-cat-tech-box .meta-feedback {
+            color: var(--teal-studio);
+            font-weight: 600;
+            margin-top: 0.15rem;
+        }
+        body.dark-theme .home-cat-tech-box .meta-feedback {
+            color: #ffb3b3;
+        }
+        .home-cat-actions {
+            display: flex;
+            gap: 0.6rem;
+            margin-top: auto;
+        }
+        .home-cat-actions .btn-primary {
+            flex: 1;
+            padding: 0.65rem 0.9rem;
+            font-size: 0.82rem;
+        }
+        .home-cat-actions .btn-secondary {
+            padding: 0.65rem 0.85rem;
+            font-size: 0.82rem;
+        }
+
         /* --- MODAL ADMINISTRADOR --- */
         .modal-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(30, 30, 36, 0.6); backdrop-filter: blur(5px); display: none; align-items: center; justify-content: center; z-index: 1000; opacity: 0; transition: opacity 0.3s ease; }
         .modal-overlay.active { display: flex; opacity: 1; }
@@ -145,6 +457,35 @@
                     <button class="logout-btn" onclick="logout()">Salir</button>
                 </div>
             </header>
+
+            <!-- CATEGORÍAS DESTACADAS DEL HOME -->
+            <section class="card">
+                <div class="card-header" style="flex-wrap: wrap; gap: 1rem;">
+                    <div>
+                        <h3>🖼️ Imágenes de Categorías en el Home</h3>
+                        <p style="color: #888; font-size: 0.88rem; margin-top: 0.3rem;">Personaliza o reemplaza las fotografías de las 3 categorías destacadas en la portada principal (<a href="../index.html" target="_blank" style="color: var(--teal-studio); font-weight: 600; text-decoration: underline;">Ver Home ↗</a>).</p>
+                    </div>
+                    <button class="btn-primary" id="btnSaveHomeCats" onclick="saveHomeCategoriesConfig(false)">💾 Guardar Cambios</button>
+                </div>
+
+                <div class="home-cats-specs">
+                    <div style="max-width: 560px;">
+                        <div style="font-weight: 700; font-size: 0.9rem; margin-bottom: 0.25rem; color: var(--teal-studio);">📐 Especificaciones Técnicas para Visualización Exacta</div>
+                        <p style="font-size: 0.82rem; color: #665c5b; line-height: 1.45;" class="text-muted">
+                            Las 3 tarjetas de la portada utilizan contenedores verticales en proporción <strong>3:4</strong>. Si subes una imagen con otra dimensión, se ajustará y recortará automáticamente al centro a <strong>896 × 1200 px</strong> sin deformarse.
+                        </p>
+                    </div>
+                    <div class="specs-pills">
+                        <span class="spec-pill">📏 Medida exacta: <strong>896 × 1200 px</strong></span>
+                        <span class="spec-pill">🖼️ Proporción: <strong>3:4 Vertical</strong></span>
+                        <span class="spec-pill">📁 Formatos: <strong>WEBP, PNG o JPG</strong></span>
+                    </div>
+                </div>
+
+                <div id="homeCategoriesGrid" class="home-cats-grid">
+                    <!-- Renderizado dinámicamente por JS -->
+                </div>
+            </section>
 
             <!-- GESTIÓN DE EQUIPO -->
             <section class="card">
@@ -300,6 +641,41 @@
         let allAdmins = [];
         let editingAdminId = null;
         let aiAgents = [];
+
+        const HOME_CATEGORY_SLOTS = [
+            {
+                key: 'jeans',
+                label: 'Jeans',
+                positionLabel: '📍 Izquierda Principal (Grande · 2×2 columnas)',
+                defaultSrc: '../media/jeans.png',
+                publicDefault: 'media/jeans.png',
+                shopLink: 'shop.html?categoria=2'
+            },
+            {
+                key: 'conjuntos',
+                label: 'Conjuntos',
+                positionLabel: '📍 Superior Derecha (1×1 columna)',
+                defaultSrc: '../media/conjuntos.png',
+                publicDefault: 'media/conjuntos.png',
+                shopLink: 'shop.html?categoria=3'
+            },
+            {
+                key: 'enteritos',
+                label: 'Enteritos',
+                positionLabel: '📍 Inferior Derecha (1×1 columna)',
+                defaultSrc: '../media/enteritos.png',
+                publicDefault: 'media/enteritos.png',
+                shopLink: 'shop.html?categoria=4'
+            }
+        ];
+
+        let homeCategories = {
+            jeans: '',
+            conjuntos: '',
+            enteritos: ''
+        };
+        let homeCatMetaInfo = {};
+        let uploadingCatsCount = 0;
 
         window.onload = () => {
             const token = localStorage.getItem('admin_token');
@@ -570,13 +946,297 @@
         }
 
         // ==========================================
+        // CATEGORÍAS DESTACADAS DEL HOME — GESTOR DE IMÁGENES
+        // ==========================================
+        function renderHomeCategories() {
+            const grid = document.getElementById('homeCategoriesGrid');
+            if (!grid) return;
+
+            grid.innerHTML = HOME_CATEGORY_SLOTS.map((slot, index) => {
+                const customUrl = (homeCategories[slot.key] || '').trim();
+                const isCustom = Boolean(customUrl);
+                const previewSrc = isCustom ? customUrl : slot.defaultSrc;
+                const feedbackText = homeCatMetaInfo[slot.key]
+                    || (isCustom ? '✓ Imagen personalizada activa (896 × 1200 px)' : 'Mostrando imagen predeterminada del tema');
+
+                return `
+                    <div class="home-cat-card">
+                        <div class="home-cat-card-top">
+                            <div>
+                                <div class="home-cat-title">${index + 1}. ${slot.label}</div>
+                                <div class="home-cat-pos">${slot.positionLabel}</div>
+                            </div>
+                            <span class="status-tag ${isCustom ? 'custom' : 'default'}">
+                                ${isCustom ? '✓ Personalizada' : 'Por defecto'}
+                            </span>
+                        </div>
+
+                        <div class="home-cat-preview"
+                             id="catPreviewBox_${slot.key}"
+                             onclick="triggerHomeCatFile('${slot.key}')"
+                             ondragover="handleCatDragOver(event, '${slot.key}')"
+                             ondragleave="handleCatDragLeave(event, '${slot.key}')"
+                             ondrop="handleCatDrop(event, '${slot.key}')"
+                             title="Haz clic o arrastra una imagen para ${slot.label}">
+                            <img id="catPreviewImg_${slot.key}"
+                                 src="${previewSrc}"
+                                 alt="${slot.label}"
+                                 onerror="this.onerror=null; this.src='${slot.defaultSrc}';" />
+                            <div class="home-cat-pill-mock">${slot.label}</div>
+                            <div class="home-cat-hover-overlay">
+                                <span style="font-size: 1.5rem;">📷</span>
+                                <span>Clic o arrastrar foto aquí</span>
+                                <span style="font-size: 0.72rem; opacity: 0.85;">896 × 1200 px · WEBP / PNG / JPG</span>
+                            </div>
+                            <div class="home-cat-loading" id="catLoading_${slot.key}">
+                                <div class="spinner-ring"></div>
+                                <span>Optimizando a 896×1200 px y subiendo...</span>
+                            </div>
+                        </div>
+
+                        <input type="file"
+                               id="catFileInput_${slot.key}"
+                               accept="image/webp,image/png,image/jpeg"
+                               style="display: none;"
+                               onchange="handleHomeCatFileSelect(event, '${slot.key}')" />
+
+                        <div class="home-cat-tech-box">
+                            <div><strong>Medida exacta:</strong> 896 × 1200 px (Proporción 3:4)</div>
+                            <div><strong>Formato aceptado:</strong> WEBP, PNG o JPG (máx. 15 MB)</div>
+                            <div class="meta-feedback" id="catMeta_${slot.key}">${feedbackText}</div>
+                        </div>
+
+                        <div class="home-cat-actions">
+                            <button type="button" class="btn-primary" onclick="triggerHomeCatFile('${slot.key}')">
+                                📤 ${isCustom ? 'Reemplazar Foto' : 'Subir Foto'}
+                            </button>
+                            <button type="button"
+                                    class="btn-secondary"
+                                    onclick="resetHomeCategoryImage('${slot.key}')"
+                                    ${isCustom ? '' : 'disabled'}
+                                    title="Restaurar imagen original (${slot.publicDefault})">
+                                ↺ Original
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function triggerHomeCatFile(catKey) {
+            if (uploadingCatsCount > 0) return;
+            const input = document.getElementById(`catFileInput_${catKey}`);
+            if (input) {
+                input.value = '';
+                input.click();
+            }
+        }
+
+        function handleCatDragOver(event, catKey) {
+            event.preventDefault();
+            const box = document.getElementById(`catPreviewBox_${catKey}`);
+            if (box) box.classList.add('drag-over');
+        }
+
+        function handleCatDragLeave(event, catKey) {
+            event.preventDefault();
+            const box = document.getElementById(`catPreviewBox_${catKey}`);
+            if (box) box.classList.remove('drag-over');
+        }
+
+        function handleCatDrop(event, catKey) {
+            event.preventDefault();
+            const box = document.getElementById(`catPreviewBox_${catKey}`);
+            if (box) box.classList.remove('drag-over');
+            const file = event.dataTransfer && event.dataTransfer.files && event.dataTransfer.files[0];
+            if (file) processAndUploadHomeCatImage(file, catKey);
+        }
+
+        function handleHomeCatFileSelect(event, catKey) {
+            const file = event.target.files && event.target.files[0];
+            if (file) processAndUploadHomeCatImage(file, catKey);
+        }
+
+        function canvasToOptimalBlob(canvas) {
+            return new Promise((resolve) => {
+                canvas.toBlob((webpBlob) => {
+                    if (webpBlob && webpBlob.type === 'image/webp') {
+                        resolve({ blob: webpBlob, ext: 'webp' });
+                    } else {
+                        canvas.toBlob((jpgBlob) => {
+                            resolve({ blob: jpgBlob, ext: 'jpg' });
+                        }, 'image/jpeg', 0.92);
+                    }
+                }, 'image/webp', 0.92);
+            });
+        }
+
+        function processAndUploadHomeCatImage(file, catKey) {
+            const allowedMimes = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp'];
+            if (!allowedMimes.includes((file.type || '').toLowerCase())) {
+                showToast('Formato no válido. Usa archivos WEBP, PNG o JPG.', 'error');
+                return;
+            }
+            if (file.size > 15 * 1024 * 1024) {
+                showToast('La imagen supera el máximo permitido de 15 MB.', 'error');
+                return;
+            }
+
+            const loadingEl = document.getElementById(`catLoading_${catKey}`);
+            if (loadingEl) loadingEl.classList.add('active');
+            uploadingCatsCount++;
+
+            const reader = new FileReader();
+            reader.onerror = () => {
+                uploadingCatsCount = Math.max(0, uploadingCatsCount - 1);
+                if (loadingEl) loadingEl.classList.remove('active');
+                showToast('No se pudo leer el archivo seleccionado.', 'error');
+            };
+            reader.onload = (e) => {
+                const img = new Image();
+                img.onerror = () => {
+                    uploadingCatsCount = Math.max(0, uploadingCatsCount - 1);
+                    if (loadingEl) loadingEl.classList.remove('active');
+                    showToast('El archivo de imagen está dañado o no es compatible.', 'error');
+                };
+                img.onload = async () => {
+                    try {
+                        const origW = img.naturalWidth || img.width;
+                        const origH = img.naturalHeight || img.height;
+                        const targetWidth = 896;
+                        const targetHeight = 1200;
+
+                        const canvas = document.createElement('canvas');
+                        canvas.width = targetWidth;
+                        canvas.height = targetHeight;
+                        const ctx = canvas.getContext('2d');
+                        ctx.imageSmoothingEnabled = true;
+                        ctx.imageSmoothingQuality = 'high';
+                        ctx.fillStyle = '#FFFFFF';
+                        ctx.fillRect(0, 0, targetWidth, targetHeight);
+
+                        // Recorte centrado tipo object-fit: cover a 896x1200 (3:4)
+                        const originalRatio = origW / origH;
+                        const targetRatio = targetWidth / targetHeight;
+                        let drawWidth, drawHeight, dx, dy;
+
+                        if (originalRatio > targetRatio) {
+                            drawHeight = targetHeight;
+                            drawWidth = targetHeight * originalRatio;
+                            dx = (targetWidth - drawWidth) / 2;
+                            dy = 0;
+                        } else {
+                            drawWidth = targetWidth;
+                            drawHeight = targetWidth / originalRatio;
+                            dx = 0;
+                            dy = (targetHeight - drawHeight) / 2;
+                        }
+
+                        ctx.drawImage(img, dx, dy, drawWidth, drawHeight);
+
+                        const { blob, ext } = await canvasToOptimalBlob(canvas);
+                        if (!blob) throw new Error('Error generando imagen 896×1200');
+
+                        const formData = new FormData();
+                        formData.append('file', blob, `home-categoria-${catKey}.${ext}`);
+                        formData.append('color', `home-cat-${catKey}`);
+
+                        const token = localStorage.getItem('admin_token');
+                        const resp = await fetch(`${API_BASE_URL}/api/admin/upload-image`, {
+                            method: 'POST',
+                            headers: { 'Authorization': `Bearer ${token}` },
+                            body: formData
+                        });
+
+                        if (resp.status === 401) {
+                            localStorage.clear();
+                            alert('Tu sesión ha expirado. Por favor inicia sesión nuevamente.');
+                            window.location.href = 'index.html?expired=true';
+                            return;
+                        }
+
+                        const result = await resp.json();
+                        if (!resp.ok || !result.success) {
+                            throw new Error(result.error || 'Falló la subida a Cloudflare R2');
+                        }
+
+                        homeCategories[catKey] = result.url;
+                        homeCatMetaInfo[catKey] = (origW === 896 && origH === 1200)
+                            ? `✓ Medida exacta 896 × 1200 px (${ext.toUpperCase()})`
+                            : `✓ Ajustada de ${origW}×${origH} px → 896 × 1200 px (3:4 ${ext.toUpperCase()})`;
+
+                        try {
+                            localStorage.setItem('poppy_home_categories_v1', JSON.stringify(homeCategories));
+                        } catch (_) {}
+
+                        await saveHomeCategoriesConfig(true);
+                        showToast(`Foto de "${catKey.toUpperCase()}" subida y publicada en el Home.`, 'success');
+                    } catch (err) {
+                        showToast('Error al subir imagen: ' + err.message, 'error');
+                    } finally {
+                        uploadingCatsCount = Math.max(0, uploadingCatsCount - 1);
+                        renderHomeCategories();
+                    }
+                };
+                img.src = e.target.result;
+            };
+            reader.readAsDataURL(file);
+        }
+
+        async function resetHomeCategoryImage(catKey) {
+            const slot = HOME_CATEGORY_SLOTS.find(s => s.key === catKey);
+            if (!slot || !homeCategories[catKey]) return;
+            if (!confirm(`¿Restaurar la fotografía predeterminada para "${slot.label}"?`)) return;
+
+            homeCategories[catKey] = '';
+            delete homeCatMetaInfo[catKey];
+            renderHomeCategories();
+            try {
+                localStorage.setItem('poppy_home_categories_v1', JSON.stringify(homeCategories));
+            } catch (_) {}
+            await saveHomeCategoriesConfig(true);
+            showToast(`Fotografía original restaurada en "${slot.label}".`, 'success');
+        }
+
+        async function saveHomeCategoriesConfig(silent = false) {
+            const btn = document.getElementById('btnSaveHomeCats');
+            if (btn) {
+                btn.disabled = true;
+                btn.textContent = 'Guardando...';
+            }
+            try {
+                const response = await adminFetch('/api/config', {
+                    method: 'POST',
+                    body: JSON.stringify({ homeCategories })
+                });
+                if (!response) return;
+                const result = await response.json();
+                if (result.success) {
+                    try {
+                        localStorage.setItem('poppy_home_categories_v1', JSON.stringify(homeCategories));
+                    } catch (_) {}
+                    if (!silent) showToast('Imágenes de categorías del Home guardadas.', 'success');
+                } else {
+                    showToast('Error al guardar categorías: ' + (result.error || 'desconocido'), 'error');
+                }
+            } catch (e) {
+                showToast('Error de conexión al guardar las categorías del Home.', 'error');
+            } finally {
+                if (btn) {
+                    btn.disabled = false;
+                    btn.textContent = '💾 Guardar Cambios';
+                }
+            }
+        }
+
+        // ==========================================
         // GUARDAR / CARGAR CONFIGURACIÓN GLOBAL
         // ==========================================
         async function saveConfig() {
             try {
                 const response = await adminFetch('/api/config', {
                     method: 'POST',
-                    body: JSON.stringify({ aiAgents })
+                    body: JSON.stringify({ aiAgents, homeCategories })
                 });
                 if (!response) return;
                 const result = await response.json();
@@ -595,12 +1255,22 @@
                 const response = await adminFetch('/api/config');
                 if (!response) return;
                 const result = await response.json();
-                if (result.success && result.data && Array.isArray(result.data.aiAgents)) {
-                    aiAgents = result.data.aiAgents;
+                if (result.success && result.data) {
+                    if (Array.isArray(result.data.aiAgents)) {
+                        aiAgents = result.data.aiAgents;
+                    }
+                    if (result.data.homeCategories && typeof result.data.homeCategories === 'object') {
+                        homeCategories = {
+                            jeans: result.data.homeCategories.jeans || '',
+                            conjuntos: result.data.homeCategories.conjuntos || '',
+                            enteritos: result.data.homeCategories.enteritos || ''
+                        };
+                    }
                 }
             } catch (e) {
                 console.warn('No se pudo cargar la configuración:', e);
             } finally {
+                renderHomeCategories();
                 renderAgents();
             }
         }

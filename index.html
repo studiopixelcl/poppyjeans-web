@@ -555,8 +555,9 @@
                 <!-- Jeans -->
                 <a class="bloom-hover relative col-span-2 row-span-2 aspect-[3/4] rounded-3xl overflow-hidden group subtle-shadow block"
                     href="./shop.html?categoria=2">
-                    <img class="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
+                    <img id="homeCatImg_jeans" class="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
                         src="media/jeans.png"
+                        onerror="if(this.src.indexOf('media/jeans.png')===-1)this.src='media/jeans.png';"
                         alt="Jeans" />
                     <div class="absolute inset-0 bg-black/5 group-hover:bg-black/10 transition-colors duration-500"></div>
                     <div class="absolute bottom-6 left-1/2 -translate-x-1/2 w-[85%] max-w-[220px] bg-white/80 backdrop-blur-md px-4 py-3 rounded-2xl shadow-lg border border-white/40 text-center transition-all duration-300 group-hover:bg-white group-hover:scale-105">
@@ -566,8 +567,9 @@
                 <!-- Conjuntos -->
                 <a class="bloom-hover relative col-span-1 row-span-1 aspect-[3/4] rounded-3xl overflow-hidden group subtle-shadow block"
                     href="./shop.html?categoria=3">
-                    <img class="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
+                    <img id="homeCatImg_conjuntos" class="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
                         src="media/conjuntos.png"
+                        onerror="if(this.src.indexOf('media/conjuntos.png')===-1)this.src='media/conjuntos.png';"
                         alt="Conjuntos" />
                     <div class="absolute inset-0 bg-black/5 group-hover:bg-black/10 transition-colors duration-500"></div>
                     <div class="absolute bottom-6 left-1/2 -translate-x-1/2 w-[85%] max-w-[180px] bg-white/80 backdrop-blur-md px-4 py-3 rounded-2xl shadow-lg border border-white/40 text-center transition-all duration-300 group-hover:bg-white group-hover:scale-105">
@@ -577,8 +579,9 @@
                 <!-- Enteritos -->
                 <a class="bloom-hover relative col-span-1 row-span-1 aspect-[3/4] rounded-3xl overflow-hidden group subtle-shadow block"
                     href="./shop.html?categoria=4">
-                    <img class="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
+                    <img id="homeCatImg_enteritos" class="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
                         src="media/enteritos.png"
+                        onerror="if(this.src.indexOf('media/enteritos.png')===-1)this.src='media/enteritos.png';"
                         alt="Enteritos" />
                     <div class="absolute inset-0 bg-black/5 group-hover:bg-black/10 transition-colors duration-500"></div>
                     <div class="absolute bottom-6 left-1/2 -translate-x-1/2 w-[85%] max-w-[180px] bg-white/80 backdrop-blur-md px-4 py-3 rounded-2xl shadow-lg border border-white/40 text-center transition-all duration-300 group-hover:bg-white group-hover:scale-105">
@@ -586,6 +589,21 @@
                     </div>
                 </a>
             </div>
+            <script>
+                (function () {
+                    try {
+                        var cached = JSON.parse(localStorage.getItem('poppy_home_categories_v1') || 'null');
+                        if (cached && typeof cached === 'object') {
+                            ['jeans', 'conjuntos', 'enteritos'].forEach(function (k) {
+                                if (cached[k] && typeof cached[k] === 'string' && cached[k].trim()) {
+                                    var el = document.getElementById('homeCatImg_' + k);
+                                    if (el) el.src = cached[k].trim();
+                                }
+                            });
+                        }
+                    } catch (_) {}
+                })();
+            </script>
         </section>
 
         <!-- DYNAMIC VITRINA / BEST SELLERS SECTION -->
@@ -2275,9 +2293,39 @@
             });
         });
 
+        async function loadHomeCategories() {
+            const defaults = {
+                jeans: 'media/jeans.png',
+                conjuntos: 'media/conjuntos.png',
+                enteritos: 'media/enteritos.png'
+            };
+            try {
+                const resp = await fetch(`${API_BASE_URL}/api/home-categories`, { cache: 'no-store' });
+                if (!resp.ok) return;
+                const res = await resp.json();
+                if (res.success && res.data && typeof res.data === 'object') {
+                    ['jeans', 'conjuntos', 'enteritos'].forEach(k => {
+                        const el = document.getElementById('homeCatImg_' + k);
+                        if (!el) return;
+                        const customUrl = (res.data[k] && typeof res.data[k] === 'string') ? res.data[k].trim() : '';
+                        const targetSrc = customUrl || defaults[k];
+                        if (el.getAttribute('src') !== targetSrc) {
+                            el.src = targetSrc;
+                        }
+                    });
+                    try {
+                        localStorage.setItem('poppy_home_categories_v1', JSON.stringify(res.data));
+                    } catch (_) {}
+                }
+            } catch (err) {
+                console.warn('No se pudieron cargar imágenes personalizadas de categorías:', err);
+            }
+        }
+
         document.addEventListener('DOMContentLoaded', () => {
             updateAuthHeader();
             currentCategory = '';
+            loadHomeCategories();
             initDrawerFilters();
             fetchCatalog();
             renderCartUI();
